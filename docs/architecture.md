@@ -22,7 +22,8 @@ flowchart LR
 - `revisitDays`: `1 | 3 | 7 | 14` (4종)
 - `excludeTest`: `true | false` (2종)
 - **총 가능한 캐시 키 수**: `5 × 4 × 2 = 40개` 상한 고정
-- **UI 전용 URL 상태 분리**: `tab`, `selectedKpi`, `bucket`, `funnelBasis`는 URL 쿼리에 동기화해 탭 이동·링크 공유 시 상태를 유지하지만, **BFF 데이터 캐시 키에는 포함하지 않는다** (`KPI-01`의 `day`/`week` 시리즈와 `HYP-03`의 `card`/`user` 퍼널을 동일 40키 캐시 응답에 함께 담아 반환).
+- **UI 전용 URL 상태 분리 ([ADR 0003](adr/0003-client-view-state-and-ppr-shell.md))**: `tab`, `selectedKpi`, `bucket`, `funnelBasis`는 `DashboardViewContext`가 `window.history.replaceState()`로 클라이언트에서만 URL을 동기화해 RSC 서버 왕복 없이 즉시 전환한다. `period`, `revisitDays`, `excludeTest` 3개 전역 필터만 `router.replace()`로 서버 데이터를 재요청하며, BFF 캐시 키 40개 상한은 그대로 유지한다.
+- **PPR 정적 셸 및 번들 경계**: `AppHeader`(로고·제목·릴리스 배지)는 `<Suspense>` 바깥 정적 HTML로 프리렌더하고 `FreshnessBadgeSlot`과 본문만 스트리밍한다. 클라이언트 공용 파라미터 파서(`src/lib/filter-params.ts`)는 `zod`를 포함하지 않아 클라이언트 번들 크기를 최소화한다.
 
 ### 2.2 Cache Components (`'use cache'` + `cacheLife` + `cacheTag`)
 - `next.config.ts`에서 `cacheComponents: true`와 `partialPrefetching: true`를 함께 활성화한다.

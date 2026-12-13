@@ -1,12 +1,17 @@
 'use client';
 
 import type { DashboardPayload } from '@/lib/analytics/types';
-import type { KpiId } from '@/lib/filters';
+import type { DashboardFilters, KpiId } from '@/lib/filter-params';
 import { formatCount, formatDecimal, formatPct } from '@/lib/format';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 interface KpiCardsRowProps {
-  payload: DashboardPayload;
+  filters: DashboardFilters;
+  kpi01: DashboardPayload['kpi01'];
+  kpi02: DashboardPayload['kpi02'];
+  kpi03: DashboardPayload['kpi03'];
+  kpi04: DashboardPayload['kpi04'];
+  kpi05: DashboardPayload['kpi05'];
   selectedKpi: KpiId;
   onSelectKpi: (kpi: KpiId) => void;
 }
@@ -57,8 +62,16 @@ function MiniBarSparkline({
   );
 }
 
-export function KpiCardsRow({ payload, selectedKpi, onSelectKpi }: KpiCardsRowProps) {
-  const { kpi01, kpi02, kpi03, kpi04, kpi05, filters } = payload;
+export function KpiCardsRow({
+  filters,
+  kpi01,
+  kpi02,
+  kpi03,
+  kpi04,
+  kpi05,
+  selectedKpi,
+  onSelectKpi,
+}: KpiCardsRowProps) {
 
   const cards: KpiCardDescriptor[] = [
     {

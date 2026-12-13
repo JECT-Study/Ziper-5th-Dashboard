@@ -1,7 +1,9 @@
 'use client';
 
 import { ArrowRight } from 'lucide-react';
-import type { DashboardInteractiveControls } from '@/components/shell/DashboardShell';
+import type { DashboardPayload } from '@/lib/analytics/types';
+import type { DashboardFilters } from '@/lib/filter-params';
+import { useDashboardView } from '@/components/DashboardViewContext';
 import { KpiCardsRow } from '@/components/overview/KpiCardsRow';
 import { Kpi01DetailPanel } from '@/components/overview/Kpi01DetailPanel';
 import { Kpi02DetailPanel } from '@/components/overview/Kpi02DetailPanel';
@@ -10,48 +12,55 @@ import { Kpi04DetailPanel } from '@/components/overview/Kpi04DetailPanel';
 import { Kpi05DetailPanel } from '@/components/overview/Kpi05DetailPanel';
 
 interface OverviewTabProps {
-  controls: DashboardInteractiveControls;
+  filters: DashboardFilters;
+  kpi01: DashboardPayload['kpi01'];
+  kpi02: DashboardPayload['kpi02'];
+  kpi03: DashboardPayload['kpi03'];
+  kpi04: DashboardPayload['kpi04'];
+  kpi05: DashboardPayload['kpi05'];
 }
 
-export function OverviewTab({ controls }: OverviewTabProps) {
-  const { payload, view, onSelectKpi, onSelectBucket, onSelectTab } = controls;
+export function OverviewTab({
+  filters,
+  kpi01,
+  kpi02,
+  kpi03,
+  kpi04,
+  kpi05,
+}: OverviewTabProps) {
+  const { view, setSelectedKpi, setBucket, setTab } = useDashboardView();
 
   return (
     <div className="space-y-6">
-      {/* Top 5 KPI Cards */}
       <KpiCardsRow
-        payload={payload}
+        filters={filters}
+        kpi01={kpi01}
+        kpi02={kpi02}
+        kpi03={kpi03}
+        kpi04={kpi04}
+        kpi05={kpi05}
         selectedKpi={view.selectedKpi}
-        onSelectKpi={onSelectKpi}
+        onSelectKpi={setSelectedKpi}
       />
 
-      {/* Replaceable Detail Panel Slot */}
       {view.selectedKpi === 'KPI-01' ? (
-        <Kpi01DetailPanel
-          data={payload.kpi01}
-          bucket={view.bucket}
-          onSelectBucket={onSelectBucket}
-        />
+        <Kpi01DetailPanel data={kpi01} bucket={view.bucket} onSelectBucket={setBucket} />
       ) : null}
 
-      {view.selectedKpi === 'KPI-02' ? <Kpi02DetailPanel data={payload.kpi02} /> : null}
+      {view.selectedKpi === 'KPI-02' ? <Kpi02DetailPanel data={kpi02} /> : null}
 
       {view.selectedKpi === 'KPI-03' ? (
-        <RetentionTrendPanel
-          summary={payload.kpi03.summary}
-          firstSaveWeeks={payload.kpi03.firstSaveWeeks}
-        />
+        <RetentionTrendPanel summary={kpi03.summary} firstSaveWeeks={kpi03.firstSaveWeeks} />
       ) : null}
 
-      {view.selectedKpi === 'KPI-04' ? <Kpi04DetailPanel data={payload.kpi04} /> : null}
+      {view.selectedKpi === 'KPI-04' ? <Kpi04DetailPanel data={kpi04} /> : null}
 
-      {view.selectedKpi === 'KPI-05' ? <Kpi05DetailPanel data={payload.kpi05} /> : null}
+      {view.selectedKpi === 'KPI-05' ? <Kpi05DetailPanel data={kpi05} /> : null}
 
-      {/* Bottom 2 Tab Shortcuts (single focus stop, arrow delegated) */}
       <section aria-label="상세 분석 탭 바로가기" className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <button
           type="button"
-          onClick={() => onSelectTab('retention')}
+          onClick={() => setTab('retention')}
           className="group flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 text-left transition-all hover:border-primary/40 hover:bg-tile focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span className="space-y-1">
@@ -70,7 +79,7 @@ export function OverviewTab({ controls }: OverviewTabProps) {
 
         <button
           type="button"
-          onClick={() => onSelectTab('hypotheses')}
+          onClick={() => setTab('hypotheses')}
           className="group flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 text-left transition-all hover:border-primary/40 hover:bg-tile focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span className="space-y-1">

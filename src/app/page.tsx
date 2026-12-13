@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { parseDashboardQuery } from '@/lib/filters';
 import { getCachedDashboardPayload } from '@/lib/analytics';
-import { DashboardShell } from '@/components/shell/DashboardShell';
+import { DashboardClient } from '@/components/DashboardClient';
 
 interface HomePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -16,7 +16,7 @@ async function DashboardEntry({ searchParams }: HomePageProps) {
     filters.excludeTest,
   );
 
-  return <DashboardShell payload={payload} view={view} />;
+  return <DashboardClient payload={payload} view={view} />;
 }
 
 function DashboardFallback() {

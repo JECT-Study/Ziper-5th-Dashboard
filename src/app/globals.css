@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+:root {
+  /* Halo Light Core Palette (aligned with ui.pen Halo theme) */
+  --background: #ffffff;
+  --surface: #fafafc;
+  --card: #ffffff;
+  --tile: #f8f8fc;
+  --muted: #f3f4f6;
+  --secondary: #e7e8ee;
+  --foreground: #15171c;
+  --muted-foreground: #6b7280;
+  --border: #e6e8ec;
+  --input: #d9dce3;
+
+  --primary: #5741d9;
+  --primary-soft: #eeebfd;
+  --primary-foreground: #ffffff;
+
+  --color-info: #f3f1fe;
+  --color-info-border: #e2dcfb;
+  --color-info-foreground: #4632b8;
+
+  --color-success: #ecfdf3;
+  --color-success-foreground: #157f4b;
+
+  --color-warning: #fef7e6;
+  --color-warning-foreground: #9a5b13;
+
+  --color-danger: #fef2f2;
+  --color-danger-foreground: #c83333;
+
+  /* Custom tokens extracted verbatim from ui.pen */
+  --z-ink: #15171c;
+  --z-muted: #6b7280;
+  --z-line: #e6e8ec;
+  --z-bg: #f5f6f8;
+  --z-accent: #ff5a36;
+
+  --uc-archive: #7c8799;
+  --uc-explore: #2f7bea;
+  --uc-shopping: #ff5a36;
+  --uc-curate: #1fa37a;
+  --uc-rediscovery: #e8b931;
+
+  --ziper-halo-series-save: #6f6e7e;
+  --ziper-halo-series-click: #346a95;
+  --ziper-halo-series-organize: #2d6b57;
+  --ziper-halo-series-view-soft: #dedafc;
+  --ziper-halo-series-click-soft: #cddfee;
+  --ziper-halo-source-manual: #a99bf8;
+  --ziper-halo-manual-muted: #e8e4fd;
+  --ziper-halo-text-subtle: #707076;
+
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 16px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-tile: var(--tile);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-info: var(--color-info);
+  --color-info-border: var(--color-info-border);
+  --color-info-foreground: var(--color-info-foreground);
+  --color-success: var(--color-success);
+  --color-success-foreground: var(--color-success-foreground);
+  --color-subtle: var(--ziper-halo-text-subtle);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family:
+    "Pretendard Variable",
+    "Pretendard",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Noto Sans KR",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

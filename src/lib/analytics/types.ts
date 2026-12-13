@@ -263,7 +263,8 @@ export interface DashboardPayload {
     latestCompletedWeek: SaveWeeklyRow;
     periodAverage: SavePeriodAverage;
     activeUserAverage: SaveWeeklyActiveUserAverage;
-    weeklyRows: readonly SaveWeeklyRow[]; // weekStart desc
+    /** 오름차순(weekStart ASC) 고정 — 표 컴포넌트에서 최신순으로 정렬한다. */
+    weeklyRows: readonly SaveWeeklyRow[];
   };
   kpi03: {
     summary: RetentionSummary;
@@ -277,7 +278,8 @@ export interface DashboardPayload {
   kpi05: {
     rate: OriginalOpenRate;
     firstLatency: OriginalOpenFirstLatency;
-    weeklyRows: readonly OriginalOpenSeriesRow[]; // weekStart desc
+    /** 오름차순(weekStart ASC) 고정 — 표 컴포넌트에서 최신순으로 정렬한다. */
+    weeklyRows: readonly OriginalOpenSeriesRow[];
   };
   retention: {
     actionMix: ActionMixData;

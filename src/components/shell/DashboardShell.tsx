@@ -8,9 +8,21 @@ import {
   type DashboardTab,
 } from '@/lib/filter-params';
 import type { FreshnessMeta } from '@/lib/analytics/types';
+import { METRIC_COPY } from '@/lib/analytics/copy';
 import { useDashboardView } from '@/components/DashboardViewContext';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { CoreHypothesisBanner } from '@/components/shell/CoreHypothesisBanner';
+
+const PERIOD_OPTIONS = PERIOD_PRESETS.map((preset) => ({
+  value: preset,
+  label: PERIOD_LABELS[preset],
+}));
+
+const REVISIT_OPTIONS = REVISIT_DAYS_PRESETS.map((days) => ({
+  value: days,
+  label: `${days}일`,
+}));
 
 const TAB_META: Record<
   DashboardTab,
@@ -105,30 +117,12 @@ export function DashboardShell({ freshness, children }: DashboardShellProps) {
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">기간</span>
-              <div
-                role="group"
-                aria-label="조회 기간"
-                className="inline-flex items-center gap-0.5 rounded-xl bg-muted p-1"
-              >
-                {PERIOD_PRESETS.map((preset) => {
-                  const selected = filters.period === preset;
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setPeriod(preset)}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                        selected
-                          ? 'bg-card font-semibold text-foreground shadow-xs'
-                          : 'font-normal text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {PERIOD_LABELS[preset]}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl
+                ariaLabel="조회 기간"
+                options={PERIOD_OPTIONS}
+                value={filters.period}
+                onChange={setPeriod}
+              />
             </div>
 
             <div className="flex items-center gap-2">
@@ -137,39 +131,18 @@ export function DashboardShell({ freshness, children }: DashboardShellProps) {
                 {!isRevisitFilterEnabled ? (
                   <InfoTooltip
                     label="재조회 경과일 적용 범위"
-                    content="개요 탭의 상품 재조회 지표(KPI-04)에만 적용됩니다. 개요 탭으로 이동하면 변경할 수 있습니다."
+                    content={METRIC_COPY.revisitFilterDisabledTooltip}
                     align="right"
                   />
                 ) : null}
               </span>
-              <div
-                role="group"
-                aria-label="재조회 경과일"
-                aria-disabled={!isRevisitFilterEnabled}
-                className={`inline-flex items-center gap-0.5 rounded-xl bg-muted p-1 ${
-                  !isRevisitFilterEnabled ? 'opacity-50' : ''
-                }`}
-              >
-                {REVISIT_DAYS_PRESETS.map((days) => {
-                  const selected = filters.revisitDays === days;
-                  return (
-                    <button
-                      key={days}
-                      type="button"
-                      disabled={!isRevisitFilterEnabled}
-                      aria-pressed={selected}
-                      onClick={() => setRevisitDays(days)}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                        selected
-                          ? 'bg-card font-semibold text-foreground shadow-xs'
-                          : 'font-normal text-muted-foreground hover:text-foreground'
-                      } disabled:cursor-not-allowed disabled:hover:text-muted-foreground`}
-                    >
-                      {days}일
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl
+                ariaLabel="재조회 경과일"
+                options={REVISIT_OPTIONS}
+                value={filters.revisitDays}
+                onChange={setRevisitDays}
+                disabled={!isRevisitFilterEnabled}
+              />
             </div>
 
             <button

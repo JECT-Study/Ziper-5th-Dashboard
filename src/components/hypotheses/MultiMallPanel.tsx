@@ -2,7 +2,7 @@
 
 import type { MultiMallDistributionRow, MultiMallSummary } from '@/lib/analytics/types';
 import { formatCount, formatDecimal, formatPct } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface MultiMallPanelProps {
@@ -14,20 +14,11 @@ export function MultiMallPanel({ summary, distribution }: MultiMallPanelProps) {
   return (
     <section className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6">
       <div className="space-y-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-base font-semibold text-foreground">
-              두 곳 이상에서 상품을 저장한 사람
-            </h2>
-            <InfoTooltip
-              label="두 곳 이상에서 상품을 저장한 사람"
-              content="상품을 2건 이상 저장한 사람이 기준입니다. 서로 다른 쇼핑몰 2곳 이상과 3곳 이상에서 저장한 사람의 비율을 각각 계산합니다."
-            />
-          </div>
-          <p className="tabular-nums text-xs text-muted-foreground">
-            상품을 2건 이상 저장한 {formatCount(summary.eligibleUserCount)}명 기준
-          </p>
-        </div>
+        <PanelHeader
+          title="두 곳 이상에서 상품을 저장한 사람"
+          tooltip="상품을 2건 이상 저장한 사람이 기준입니다. 서로 다른 쇼핑몰 2곳 이상과 3곳 이상에서 저장한 사람의 비율을 각각 계산합니다."
+          subtitle={`상품을 2건 이상 저장한 ${formatCount(summary.eligibleUserCount)}명 기준`}
+        />
 
         {summary.eligibleUserCount === 0 ? (
           <EmptyState message="선택 기간에 상품을 2건 이상 저장한 사용자가 아직 없습니다." />

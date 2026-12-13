@@ -2,10 +2,16 @@
 
 import { Info } from 'lucide-react';
 import type { WishlistFunnelData } from '@/lib/analytics/types';
-import { PERIOD_FULL_LABELS, type FunnelBasis, type PeriodPreset } from '@/lib/filters';
+import { PERIOD_FULL_LABELS, type FunnelBasis, type PeriodPreset } from '@/lib/filter-params';
 import { formatCount, formatPct } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState } from '@/components/ui/EmptyState';
+
+const FUNNEL_BASIS_OPTIONS = [
+  { value: 'card' as const, label: '상품별' },
+  { value: 'user' as const, label: '사람별' },
+];
 
 interface WishlistFunnelPanelProps {
   data: WishlistFunnelData;
@@ -36,60 +42,33 @@ export function WishlistFunnelPanel({
   return (
     <section className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-base font-semibold text-foreground">
-                {isCard
-                  ? '상품을 저장한 뒤 어떤 행동을 하나요?'
-                  : '상품을 저장한 사람은 그다음에 무엇을 하나요?'}
-              </h2>
-              <InfoTooltip
-                label="위시리스트 전환 퍼널"
-                content={
-                  isCard
-                    ? '선택 기간에 저장한 전체 상품이 분모입니다. 재조회·원본 이동·구매 완료에 해당하는 상품을 단계마다 한 번씩 셉니다.'
-                    : '선택 기간에 상품을 저장한 고유 사용자가 분모입니다. 재조회·원본 이동·구매 완료에 해당하는 사람을 단계마다 한 번씩 셉니다.'
-                }
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {isCard
-                ? `${periodLabel}에 저장한 상품 기준`
-                : `${periodLabel}에 상품을 저장한 고유 사용자 기준`}
-            </p>
-          </div>
-
-          <div
-            role="group"
-            aria-label="퍼널 집계 기준"
-            className="inline-flex items-center gap-0.5 rounded-xl bg-muted p-1"
-          >
-            {(
-              [
-                ['card', '상품별'],
-                ['user', '사람별'],
-              ] as const
-            ).map(([key, label]) => {
-              const selected = basis === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onSelectBasis(key)}
-                  className={`rounded-lg px-3 py-1.5 text-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                    selected
-                      ? 'bg-card font-semibold text-foreground shadow-xs'
-                      : 'font-normal text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <PanelHeader
+          title={
+            isCard
+              ? '상품을 저장한 뒤 어떤 행동을 하나요?'
+              : '상품을 저장한 사람은 그다음에 무엇을 하나요?'
+          }
+          tooltipLabel="위시리스트 전환 퍼널"
+          tooltip={
+            isCard
+              ? '선택 기간에 저장한 전체 상품이 분모입니다. 재조회·원본 이동·구매 완료에 해당하는 상품을 단계마다 한 번씩 셉니다.'
+              : '선택 기간에 상품을 저장한 고유 사용자가 분모입니다. 재조회·원본 이동·구매 완료에 해당하는 사람을 단계마다 한 번씩 셉니다.'
+          }
+          subtitle={
+            isCard
+              ? `${periodLabel}에 저장한 상품 기준`
+              : `${periodLabel}에 상품을 저장한 고유 사용자 기준`
+          }
+          action={
+            <SegmentedControl
+              ariaLabel="퍼널 집계 기준"
+              options={FUNNEL_BASIS_OPTIONS}
+              value={basis}
+              onChange={onSelectBasis}
+              paddingClass="px-3 py-1.5"
+            />
+          }
+        />
 
         {totalBase === 0 ? (
           <EmptyState

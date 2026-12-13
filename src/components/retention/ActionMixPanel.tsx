@@ -3,7 +3,7 @@
 import { Info } from 'lucide-react';
 import type { ActionMixData } from '@/lib/analytics/types';
 import { formatCount, formatPct } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface ActionMixPanelProps {
@@ -17,19 +17,11 @@ export function ActionMixPanel({ data }: ActionMixPanelProps) {
   return (
     <section className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6">
       <div className="space-y-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-base font-semibold text-foreground">돌아온 뒤에는 무엇을 하나요?</h2>
-            <InfoTooltip
-              label="돌아온 뒤에는 무엇을 하나요?"
-              content="선택 기간에 발생한 전체 행동과, 그중 첫 저장 후 7일이 지난 뒤 기록한 행동을 비교합니다. 비중은 각 그룹의 전체 행동 건수로 나누고, 수행자는 중복을 뺍니다."
-            />
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            선택 기간 전체에 기록한 행동과 같은 기간 중 첫 저장 7일 이후에 발생한 행동을
-            비교합니다.
-          </p>
-        </div>
+        <PanelHeader
+          title="돌아온 뒤에는 무엇을 하나요?"
+          tooltip="선택 기간에 발생한 전체 행동과, 그중 첫 저장 후 7일이 지난 뒤 기록한 행동을 비교합니다. 비중은 각 그룹의 전체 행동 건수로 나누고, 수행자는 중복을 뺍니다."
+          subtitle="선택 기간 전체에 기록한 행동과 같은 기간 중 첫 저장 7일 이후에 발생한 행동을 비교합니다."
+        />
 
         {isEmpty ? (
           <EmptyState message="선택 기간에 기록된 사용자 도메인 행동이 없습니다." />

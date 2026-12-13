@@ -2,6 +2,7 @@
 
 import type { ContextUsageData } from '@/lib/analytics/types';
 import { formatCount, formatPct } from '@/lib/format';
+import { PanelHeader } from '@/components/ui/PanelHeader';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { EmptyState } from '@/components/ui/EmptyState';
 
@@ -40,23 +41,15 @@ export function ContextUsagePanel({ data }: ContextUsagePanelProps) {
   return (
     <section className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6">
       <div className="space-y-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-base font-semibold text-foreground">
-              메모·태그·보드는 얼마나 쓰나요?
-            </h2>
-            <InfoTooltip
-              label="메모·태그·보드는 얼마나 쓰나요?"
-              content="상품 기준은 선택 기간에 저장한 상품, 사용자 기준은 같은 기간에 상품을 저장한 고유 사용자입니다."
-            />
-          </div>
-          {data.savedUserCount > 0 ? (
-            <p className="tabular-nums text-xs text-muted-foreground">
-              선택 기간 기준: 저장한 사람 {formatCount(data.savedUserCount)}명 · 저장 상품{' '}
-              {formatCount(data.savedCardCount)}개
-            </p>
-          ) : null}
-        </div>
+        <PanelHeader
+          title="메모·태그·보드는 얼마나 쓰나요?"
+          tooltip="상품 기준은 선택 기간에 저장한 상품, 사용자 기준은 같은 기간에 상품을 저장한 고유 사용자입니다."
+          subtitle={
+            data.savedUserCount > 0
+              ? `선택 기간 기준: 저장한 사람 ${formatCount(data.savedUserCount)}명 · 저장 상품 ${formatCount(data.savedCardCount)}개`
+              : undefined
+          }
+        />
 
         {/* Q2 / vAUb3 Empty State */}
         {data.savedUserCount === 0 ? (

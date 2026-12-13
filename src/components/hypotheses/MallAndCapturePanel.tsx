@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   Bar,
   BarChart,
@@ -15,7 +16,8 @@ import type {
   MallPerformanceRow,
 } from '@/lib/analytics/types';
 import { formatCount, formatPct } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
+import { ChartTooltipCard } from '@/components/ui/ChartTooltipCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface MallAndCapturePanelProps {
@@ -31,25 +33,18 @@ export function MallAndCapturePanel({
 }: MallAndCapturePanelProps) {
   const maxSaved = Math.max(1, ...mallPerformance.map((r) => r.savedCards));
   const totalSaved = mallPerformance.reduce((sum, r) => sum + r.savedCards, 0);
+  const weeklyChartData = useMemo(() => [...captureWeekly], [captureWeekly]);
 
   return (
     <section className="rounded-2xl border border-border bg-card p-6">
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         {/* Left: Mall Performance Table */}
         <div className="space-y-4 xl:col-span-7">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-base font-semibold text-foreground">쇼핑몰별 저장과 행동</h2>
-              <InfoTooltip
-                label="쇼핑몰별 저장과 행동"
-                content="쇼핑몰별 재조회와 원본 이동은 선택 기간에 발생한 반복 기록도 셉니다. 원본 이동률은 선택 기간에 저장한 상품 중 한 번이라도 원본으로 이동한 상품 비율입니다."
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              재조회와 원본 이동 건수에는 반복 행동도 포함합니다. 이동률은 원본 이동이 있었던 상품
-              수를 전체 저장 상품 수로 나눈 값입니다.
-            </p>
-          </div>
+          <PanelHeader
+            title="쇼핑몰별 저장과 행동"
+            tooltip="쇼핑몰별 재조회와 원본 이동은 선택 기간에 발생한 반복 기록도 셉니다. 원본 이동률은 선택 기간에 저장한 상품 중 한 번이라도 원본으로 이동한 상품 비율입니다."
+            subtitle="재조회와 원본 이동 건수에는 반복 행동도 포함합니다. 이동률은 원본 이동이 있었던 상품 수를 전체 저장 상품 수로 나눈 값입니다."
+          />
 
           {totalSaved === 0 ? (
             <EmptyState compact message="선택 기간에 저장된 쇼핑몰 상품 데이터가 없습니다." />
@@ -112,20 +107,12 @@ export function MallAndCapturePanel({
 
         {/* Right: Capture Source Share + Weekly Trend */}
         <div className="space-y-4 border-t border-border pt-6 xl:col-span-5 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-base font-semibold text-foreground">저장 방식</h2>
-              <InfoTooltip
-                label="저장 방식"
-                content="자동 추출과 수기 입력 건수를 각각 두 방식의 전체 저장 건수로 나눕니다. 막대는 주별 저장 건수입니다."
-                align="right"
-              />
-            </div>
-            <p className="tabular-nums text-xs text-muted-foreground">
-              앱 자동 추출 {formatCount(captureShare.clientCount)}건 · 수기 입력{' '}
-              {formatCount(captureShare.manualCount)}건
-            </p>
-          </div>
+          <PanelHeader
+            title="저장 방식"
+            tooltip="자동 추출과 수기 입력 건수를 각각 두 방식의 전체 저장 건수로 나눕니다. 막대는 주별 저장 건수입니다."
+            tooltipAlign="right"
+            subtitle={`앱 자동 추출 ${formatCount(captureShare.clientCount)}건 · 수기 입력 ${formatCount(captureShare.manualCount)}건`}
+          />
 
           {captureShare.totalCount === 0 ? (
             <EmptyState compact message="선택 기간에 저장된 상품이 없습니다." />
@@ -166,7 +153,7 @@ export function MallAndCapturePanel({
               <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={[...captureWeekly]}
+                    data={weeklyChartData}
                     margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
@@ -187,21 +174,20 @@ export function MallAndCapturePanel({
                         if (!active || !items || items.length === 0) return null;
                         const row = items[0].payload as CaptureSourceWeeklyPoint;
                         return (
-                          <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-md">
-                            <p className="font-semibold text-foreground">{row.shortLabel} 주</p>
-                            <p className="tabular-nums mt-1 text-muted-foreground">
-                              자동 추출{' '}
-                              <span className="font-semibold text-primary">
-                                {formatCount(row.clientCount)}건
-                              </span>
-                            </p>
-                            <p className="tabular-nums text-muted-foreground">
-                              수기 입력{' '}
-                              <span className="font-semibold text-foreground">
-                                {formatCount(row.manualCount)}건 ({formatPct(row.manualSharePct)})
-                              </span>
-                            </p>
-                          </div>
+                          <ChartTooltipCard
+                            title={`${row.shortLabel} 주`}
+                            rows={[
+                              {
+                                label: '자동 추출',
+                                value: `${formatCount(row.clientCount)}건`,
+                                emphasize: true,
+                              },
+                              {
+                                label: '수기 입력',
+                                value: `${formatCount(row.manualCount)}건 (${formatPct(row.manualSharePct)})`,
+                              },
+                            ]}
+                          />
                         );
                       }}
                     />

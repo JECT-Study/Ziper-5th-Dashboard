@@ -2,6 +2,7 @@
 
 import type { DashboardPayload } from '@/lib/analytics/types';
 import type { DashboardFilters, KpiId } from '@/lib/filter-params';
+import { METRIC_COPY } from '@/lib/analytics/copy';
 import { formatCount, formatDecimal, formatPct } from '@/lib/format';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
@@ -72,13 +73,12 @@ export function KpiCardsRow({
   selectedKpi,
   onSelectKpi,
 }: KpiCardsRowProps) {
-
+  // 모든 KPI 시계열이 오름차순(ASC) 계약으로 통일되어 일괄 slice(-5)를 사용한다.
   const cards: KpiCardDescriptor[] = [
     {
       id: 'KPI-01',
-      label: '활성 누적 가입자',
-      tooltip:
-        '집계 시점에 활성인 가입자만 셉니다. 신규 가입은 직전 같은 길이의 기간과 비교합니다. 막대는 현재 활성 가입자를 가입 시점별로 누적한 값입니다.',
+      label: METRIC_COPY.kpi01.cardLabel,
+      tooltip: METRIC_COPY.kpi01.cardTooltip,
       valueText: formatCount(kpi01.snapshot.activeCount),
       unit: '명',
       subtitle:
@@ -91,23 +91,18 @@ export function KpiCardsRow({
     },
     {
       id: 'KPI-02',
-      label: '저장자 1인당 주간 저장',
-      tooltip:
-        '가장 최근에 끝난 KST 주간(월~일)의 저장 건수를 같은 주에 한 번이라도 저장한 사람 수로 나눕니다. 휴지통에 있는 상품도 포함합니다.',
+      label: METRIC_COPY.kpi02.cardLabel,
+      tooltip: METRIC_COPY.kpi02.cardTooltip,
       valueText: formatDecimal(kpi02.latestCompletedWeek.avgPerSaver, 1),
       unit: '건',
       subtitle: `지난 주 ${formatCount(kpi02.latestCompletedWeek.totalSavedCards)}건 · ${formatCount(kpi02.latestCompletedWeek.activeSavers)}명`,
       subtitleTone: 'muted',
-      sparkline: [...kpi02.weeklyRows]
-        .reverse()
-        .slice(-5)
-        .map((r) => r.avgPerSaver ?? 0),
+      sparkline: kpi02.weeklyRows.slice(-5).map((r) => r.avgPerSaver ?? 0),
     },
     {
       id: 'KPI-03',
-      label: '저장 후 7일+ 활성 재방문율',
-      tooltip:
-        '첫 저장 후 7일이 지난 사람 중 그 뒤에 저장·상세 조회·원본 이동·정리 같은 행동을 한 사람의 비율입니다. 앱만 연 경우는 뺍니다.',
+      label: METRIC_COPY.kpi03.cardLabel,
+      tooltip: METRIC_COPY.kpi03.summaryTooltip,
       valueText:
         kpi03.summary.returnRatePct === null ? '—' : kpi03.summary.returnRatePct.toFixed(1),
       unit: kpi03.summary.returnRatePct === null ? '' : '%',
@@ -123,10 +118,9 @@ export function KpiCardsRow({
     },
     {
       id: 'KPI-04',
-      label: `저장 ${filters.revisitDays}일 후 상품 재조회율`,
-      tooltip: `저장한 지 ${filters.revisitDays}일이 지난 상품과 그 상품을 저장한 사람이 기준입니다. ${filters.revisitDays}일이 지난 뒤 상세 화면을 다시 열었는지 상품·사용자별로 한 번씩 셉니다.`,
-      valueText:
-        kpi04.rate.cardRatePct === null ? '—' : kpi04.rate.cardRatePct.toFixed(1),
+      label: METRIC_COPY.kpi04.title(filters.revisitDays),
+      tooltip: METRIC_COPY.kpi04.rateTooltip(filters.revisitDays),
+      valueText: kpi04.rate.cardRatePct === null ? '—' : kpi04.rate.cardRatePct.toFixed(1),
       unit: kpi04.rate.cardRatePct === null ? '' : '%',
       subtitle:
         kpi04.rate.matureCardCount === 0
@@ -137,21 +131,16 @@ export function KpiCardsRow({
     },
     {
       id: 'KPI-05',
-      label: '원본 쇼핑몰 이동률',
-      tooltip:
-        '원본 쇼핑몰을 한 번이라도 연 상품 수를 전체 저장 상품 수로 나눕니다. 사용자 기준은 이동한 사람 수를 저장한 사람 수로 나눕니다.',
-      valueText:
-        kpi05.rate.cardCtrPct === null ? '—' : kpi05.rate.cardCtrPct.toFixed(1),
+      label: METRIC_COPY.kpi05.cardLabel,
+      tooltip: METRIC_COPY.kpi05.cardTooltip,
+      valueText: kpi05.rate.cardCtrPct === null ? '—' : kpi05.rate.cardCtrPct.toFixed(1),
       unit: kpi05.rate.cardCtrPct === null ? '' : '%',
       subtitle:
         kpi05.rate.savedCardCount === 0
           ? '저장 상품 없음'
           : `사용자 ${formatPct(kpi05.rate.userConversionPct)} · 중앙값 ${kpi05.firstLatency.formattedLabel ?? '—'}`,
       subtitleTone: 'muted',
-      sparkline: [...kpi05.weeklyRows]
-        .reverse()
-        .slice(-5)
-        .map((r) => r.eventCount),
+      sparkline: kpi05.weeklyRows.slice(-5).map((r) => r.eventCount),
     },
   ];
 

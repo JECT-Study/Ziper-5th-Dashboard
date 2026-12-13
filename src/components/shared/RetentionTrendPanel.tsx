@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   Bar,
   BarChart,
@@ -11,8 +12,10 @@ import {
   YAxis,
 } from 'recharts';
 import type { RetentionFirstSaveWeekRow, RetentionSummary } from '@/lib/analytics/types';
+import { METRIC_COPY } from '@/lib/analytics/copy';
 import { formatCount, formatPct } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
+import { ChartTooltipCard } from '@/components/ui/ChartTooltipCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface RetentionTrendPanelProps {
@@ -25,14 +28,18 @@ interface RetentionTrendPanelProps {
  * 개요 탭의 KPI-03 하단 상세 슬롯과 지속 활용 탭 최상단에서 동일하게 재사용한다.
  */
 export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendPanelProps) {
-  const chartData = firstSaveWeeks.map((row) => ({
-    rangeLabel: row.rangeLabel,
-    rate: row.isMatured && row.returnRatePct !== null ? row.returnRatePct : 0,
-    isMatured: row.isMatured,
-    returnedUserCount: row.returnedUserCount,
-    matureUserCount: row.matureUserCount,
-    returnRatePct: row.returnRatePct,
-  }));
+  const chartData = useMemo(
+    () =>
+      firstSaveWeeks.map((row) => ({
+        rangeLabel: row.rangeLabel,
+        rate: row.isMatured && row.returnRatePct !== null ? row.returnRatePct : 0,
+        isMatured: row.isMatured,
+        returnedUserCount: row.returnedUserCount,
+        matureUserCount: row.matureUserCount,
+        returnRatePct: row.returnRatePct,
+      })),
+    [firstSaveWeeks],
+  );
 
   const unmaturedWeek = firstSaveWeeks.find((w) => !w.isMatured);
 
@@ -42,22 +49,17 @@ export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendP
         {/* Left Summary */}
         <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 lg:col-span-4 lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0">
           <div className="space-y-3">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-base font-semibold text-foreground">7일+ 활성 재방문율</h2>
-              <InfoTooltip
-                label="7일+ 활성 재방문율"
-                content="첫 저장 후 7일이 지난 사람 중 그 뒤에 저장·상세 조회·원본 이동·정리 같은 행동을 한 사람의 비율입니다. 앱만 연 경우는 뺍니다."
-              />
-            </div>
+            <PanelHeader
+              title={METRIC_COPY.kpi03.panelTitle}
+              tooltip={METRIC_COPY.kpi03.summaryTooltip}
+            />
 
             {summary.returnRatePct === null ? (
               <div className="space-y-1.5">
                 <p className="tabular-nums text-4xl font-semibold tracking-tight text-muted-foreground">
                   —
                 </p>
-                <p className="text-xs font-medium text-muted-foreground">
-                  7일 경과 성숙 모수 없음
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">7일 경과 성숙 모수 없음</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -82,21 +84,16 @@ export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendP
 
         {/* Right First-Save Weekly Trend */}
         <div className="space-y-4 lg:col-span-8">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-base font-semibold text-foreground">최초 저장 주별 재방문율</h3>
-              <InfoTooltip
-                label="최초 저장 주별 재방문율"
-                content="처음 상품을 저장한 주마다 따로 계산합니다. 첫 저장 후 7일이 지난 사람 중 그 뒤에 활동한 사람의 비율입니다."
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              첫 저장 후 7일이 지난 사람만 주별 집계에 포함합니다.
-              {unmaturedWeek
+          <PanelHeader
+            as="h3"
+            title={METRIC_COPY.kpi03.weeklyTitle}
+            tooltip={METRIC_COPY.kpi03.weeklyTooltip}
+            subtitle={`첫 저장 후 7일이 지난 사람만 주별 집계에 포함합니다.${
+              unmaturedWeek
                 ? ` ${unmaturedWeek.rangeLabel} 주는 아직 7일이 지나지 않아 집계하지 않습니다.`
-                : ''}
-            </p>
-          </div>
+                : ''
+            }`}
+          />
 
           {summary.matureUserCount === 0 ? (
             <EmptyState
@@ -109,10 +106,7 @@ export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendP
             <>
               <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={chartData}
-                    margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
-                  >
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: -16, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis
                       dataKey="rangeLabel"
@@ -132,22 +126,19 @@ export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendP
                       content={({ active, payload: items }) => {
                         if (!active || !items || items.length === 0) return null;
                         const row = items[0].payload as (typeof chartData)[number];
-                        return (
-                          <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-md">
-                            <p className="font-semibold text-foreground">{row.rangeLabel}</p>
-                            {row.isMatured ? (
-                              <p className="tabular-nums mt-1 text-muted-foreground">
-                                재방문율{' '}
-                                <span className="font-semibold text-primary">
-                                  {formatPct(row.returnRatePct)}
-                                </span>{' '}
-                                ({formatCount(row.returnedUserCount)} /{' '}
-                                {formatCount(row.matureUserCount)}명)
-                              </p>
-                            ) : (
-                              <p className="mt-1 text-muted-foreground">7일 미경과 (집계 제외)</p>
-                            )}
-                          </div>
+                        return row.isMatured ? (
+                          <ChartTooltipCard
+                            title={row.rangeLabel}
+                            rows={[
+                              {
+                                label: '재방문율',
+                                value: `${formatPct(row.returnRatePct)} (${formatCount(row.returnedUserCount)} / ${formatCount(row.matureUserCount)}명)`,
+                                emphasize: true,
+                              },
+                            ]}
+                          />
+                        ) : (
+                          <ChartTooltipCard title={row.rangeLabel} note="7일 미경과 (집계 제외)" />
                         );
                       }}
                     />

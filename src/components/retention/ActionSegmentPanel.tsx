@@ -2,7 +2,7 @@
 
 import type { ActionSegmentData } from '@/lib/analytics/types';
 import { formatCount, formatDecimal, formatPct } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface ActionSegmentPanelProps {
@@ -15,20 +15,15 @@ export function ActionSegmentPanel({ data }: ActionSegmentPanelProps) {
   return (
     <section className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6">
       <div className="space-y-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-base font-semibold text-foreground">사용자 행동 유형</h2>
-            <InfoTooltip
-              label="사용자 행동 유형"
-              content="첫 저장 후 7일이 지난 사람을 위에서부터 한 유형에만 분류합니다. 비중은 전체 분류 대상 기준이며, 평균 저장은 유형별 1인당 값입니다."
-            />
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {matureUserCount > 0
+        <PanelHeader
+          title="사용자 행동 유형"
+          tooltip="첫 저장 후 7일이 지난 사람을 위에서부터 한 유형에만 분류합니다. 비중은 전체 분류 대상 기준이며, 평균 저장은 유형별 1인당 값입니다."
+          subtitle={
+            matureUserCount > 0
               ? `첫 저장 후 7일이 지난 ${formatCount(matureUserCount)}명을 위에서부터 처음 해당하는 유형에 넣습니다.`
-              : '첫 저장 후 7일이 지난 성숙 사용자를 우선순위에 따라 한 유형에만 분류합니다.'}
-          </p>
-        </div>
+              : '첫 저장 후 7일이 지난 성숙 사용자를 우선순위에 따라 한 유형에만 분류합니다.'
+          }
+        />
 
         {matureUserCount === 0 || segments.length === 0 ? (
           <EmptyState

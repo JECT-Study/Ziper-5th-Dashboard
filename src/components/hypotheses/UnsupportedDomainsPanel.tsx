@@ -2,7 +2,7 @@
 
 import type { UnsupportedDomainRow } from '@/lib/analytics/types';
 import { formatCount } from '@/lib/format';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PanelHeader } from '@/components/ui/PanelHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface UnsupportedDomainsPanelProps {
@@ -15,19 +15,12 @@ export function UnsupportedDomainsPanel({ domains }: UnsupportedDomainsPanelProp
   return (
     <section className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6">
       <div className="space-y-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-base font-semibold text-foreground">다음 자동 추출 지원 후보</h2>
-            <InfoTooltip
-              label="다음 자동 추출 지원 후보"
-              content="입력 방식에 상관없이 미지원 도메인의 모든 저장을 셉니다. 저장자 수는 도메인별로 중복을 뺍니다."
-              align="right"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            미지원 쇼핑몰의 전체 저장 건수 기준 상위 10개 도메인입니다.
-          </p>
-        </div>
+        <PanelHeader
+          title="다음 자동 추출 지원 후보"
+          tooltip="입력 방식에 상관없이 미지원 도메인의 모든 저장을 셉니다. 저장자 수는 도메인별로 중복을 뺍니다."
+          tooltipAlign="right"
+          subtitle="미지원 쇼핑몰의 전체 저장 건수 기준 상위 10개 도메인입니다."
+        />
 
         {domains.length === 0 ? (
           <EmptyState message="선택 기간에 저장된 미지원 쇼핑몰 도메인이 없습니다." />

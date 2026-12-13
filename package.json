@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run tests/unit",
+    "test:db": "vitest run tests/db",
+    "verify:api": "tsx scripts/verify-api-contract.ts"
   },
   "dependencies": {
     "lucide-react": "^1.91.0",
@@ -28,6 +31,8 @@
     "eslint-config-next": "^16.0.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.8.0"
+    "tsx": "^4.23.16",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
   }
 }

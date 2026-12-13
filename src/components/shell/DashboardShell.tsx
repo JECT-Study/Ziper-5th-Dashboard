@@ -132,7 +132,7 @@ export function DashboardShell({ payload, view, renderTabContent }: DashboardShe
               width={36}
               height={36}
               className="rounded-lg"
-              priority
+              preload
             />
             <span className="text-base font-semibold tracking-tight text-foreground">
               Ziper 대시보드
@@ -166,20 +166,38 @@ export function DashboardShell({ payload, view, renderTabContent }: DashboardShe
       {/* Halo Toolbar: Tabs + Global Filters */}
       <div className="bg-background">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-6 py-4 lg:px-8">
-          {/* 3-Tab Switcher */}
-          <nav
+          {/* 3-Tab Switcher (D6: WAI-ARIA tablist + arrow/Home/End navigation) */}
+          <div
+            role="tablist"
             aria-label="대시보드 탭"
             className="inline-flex items-center gap-1 rounded-xl bg-muted p-1"
           >
-            {(['overview', 'retention', 'hypotheses'] as const).map((tabKey) => {
+            {(['overview', 'retention', 'hypotheses'] as const).map((tabKey, idx, list) => {
               const selected = view.tab === tabKey;
               return (
                 <button
                   key={tabKey}
+                  id={`dashboard-tab-${tabKey}`}
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  aria-controls={`dashboard-tabpanel-${tabKey}`}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => handleSelectTab(tabKey)}
+                  onKeyDown={(event) => {
+                    let nextIndex: number | null = null;
+                    if (event.key === 'ArrowRight') nextIndex = (idx + 1) % list.length;
+                    else if (event.key === 'ArrowLeft')
+                      nextIndex = (idx - 1 + list.length) % list.length;
+                    else if (event.key === 'Home') nextIndex = 0;
+                    else if (event.key === 'End') nextIndex = list.length - 1;
+                    if (nextIndex !== null) {
+                      event.preventDefault();
+                      const nextKey = list[nextIndex];
+                      handleSelectTab(nextKey);
+                      document.getElementById(`dashboard-tab-${nextKey}`)?.focus();
+                    }
+                  }}
                   className={`rounded-lg px-3.5 py-2 text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     selected
                       ? 'bg-card font-semibold text-foreground shadow-xs'
@@ -190,7 +208,7 @@ export function DashboardShell({ payload, view, renderTabContent }: DashboardShe
                 </button>
               );
             })}
-          </nav>
+          </div>
 
           {/* Global Filters */}
           <div className="flex flex-wrap items-center gap-4">
@@ -339,13 +357,19 @@ export function DashboardShell({ payload, view, renderTabContent }: DashboardShe
         </div>
 
         {/* Active Tab Slot */}
-        {renderTabContent ? (
-          renderTabContent(controls)
-        ) : (
-          <section className="rounded-xl border border-border bg-tile p-6 text-sm text-muted-foreground">
-            현재 탭({activeTabMeta.navLabel}) 콘텐츠가 다음 슬라이스에서 연결됩니다.
-          </section>
-        )}
+        <div
+          role="tabpanel"
+          id={`dashboard-tabpanel-${view.tab}`}
+          aria-labelledby={`dashboard-tab-${view.tab}`}
+        >
+          {renderTabContent ? (
+            renderTabContent(controls)
+          ) : (
+            <section className="rounded-xl border border-border bg-tile p-6 text-sm text-muted-foreground">
+              현재 탭({activeTabMeta.navLabel}) 콘텐츠가 다음 슬라이스에서 연결됩니다.
+            </section>
+          )}
+        </div>
       </main>
 
       {/* Common Modals */}

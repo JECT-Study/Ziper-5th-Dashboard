@@ -147,27 +147,26 @@ export function KpiCardsRow({ payload, selectedKpi, onSelectKpi }: KpiCardsRowPr
       {cards.map((card) => {
         const isSelected = selectedKpi === card.id;
         return (
-          <div
+          <article
             key={card.id}
-            role="button"
-            tabIndex={0}
-            aria-pressed={isSelected}
-            onClick={() => onSelectKpi(card.id)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onSelectKpi(card.id);
-              }
-            }}
-            className={`flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl p-5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            className={`relative flex flex-col justify-between gap-2.5 rounded-xl p-5 text-left transition-all ${
               isSelected
                 ? 'border-2 border-primary bg-tile shadow-xs'
                 : 'border border-border bg-card hover:border-primary/40 hover:bg-tile/50'
             }`}
           >
             <div className="flex items-center gap-1.5">
-              <span className="text-[13px] font-bold text-muted-foreground">{card.label}</span>
-              <InfoTooltip label={card.label} content={card.tooltip} align="left" />
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onSelectKpi(card.id)}
+                className="text-left text-[13px] font-bold text-muted-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
+              >
+                {card.label}
+              </button>
+              <span className="relative z-10 inline-flex items-center">
+                <InfoTooltip label={card.label} content={card.tooltip} align="left" />
+              </span>
             </div>
 
             <div className="flex items-baseline gap-1">
@@ -190,7 +189,7 @@ export function KpiCardsRow({ payload, selectedKpi, onSelectKpi }: KpiCardsRowPr
             </p>
 
             <MiniBarSparkline values={card.sparkline} selected={isSelected} />
-          </div>
+          </article>
         );
       })}
     </section>

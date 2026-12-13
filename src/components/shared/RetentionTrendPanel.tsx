@@ -51,17 +51,13 @@ export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendP
             </div>
 
             {summary.returnRatePct === null ? (
-              <div className="space-y-3">
+              <div className="space-y-1.5">
                 <p className="tabular-nums text-4xl font-semibold tracking-tight text-muted-foreground">
                   —
                 </p>
-                <EmptyState
-                  compact
-                  message={
-                    summary.emptyReason ??
-                    '선택 기간에 첫 저장 후 7일이 지난 성숙 모수가 아직 없습니다.'
-                  }
-                />
+                <p className="text-xs font-medium text-muted-foreground">
+                  7일 경과 성숙 모수 없음
+                </p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -167,7 +163,7 @@ export function RetentionTrendPanel({ summary, firstSaveWeeks }: RetentionTrendP
                 </ResponsiveContainer>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(115px,1fr))]">
                 {firstSaveWeeks.map((week) => (
                   <div
                     key={week.weekStart}

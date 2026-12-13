@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 
 interface InfoTooltipProps {
@@ -9,9 +9,46 @@ interface InfoTooltipProps {
   align?: 'left' | 'center' | 'right';
 }
 
+/**
+ * D2 수정:
+ * - hover / keyboard focus / click(tap) pin 상태를 분리해
+ *   마우스 클릭이나 터치 탭 시 mouseenter→focus→click 순서로 열렸다가 즉시 닫히는 충돌을 방지한다.
+ */
 export function InfoTooltip({ label, content, align = 'center' }: InfoTooltipProps) {
-  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const wrapperRef = useRef<HTMLSpanElement | null>(null);
   const tooltipId = useId();
+
+  const open = hovered || focused || pinned;
+
+  useEffect(() => {
+    if (!pinned) return;
+
+    const handlePointerDownOutside = (event: PointerEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setPinned(false);
+        setHovered(false);
+        setFocused(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPinned(false);
+        setHovered(false);
+        setFocused(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDownOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [pinned]);
 
   const positionClass =
     align === 'left'
@@ -22,24 +59,41 @@ export function InfoTooltip({ label, content, align = 'center' }: InfoTooltipPro
 
   return (
     <span
+      ref={wrapperRef}
       className="relative inline-flex items-center"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
       <button
         type="button"
         aria-label={`${label} 집계 기준 안내`}
+        aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}
         onClick={(event) => {
           event.stopPropagation();
-          setOpen((prev) => !prev);
+          setPinned((prev) => {
+            if (prev) {
+              setHovered(false);
+              setFocused(false);
+              return false;
+            }
+            return true;
+          });
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) {
+            setFocused(true);
+          }
+        }}
+        onBlur={() => {
+          setFocused(false);
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation();
-            setOpen(false);
+            setPinned(false);
+            setHovered(false);
+            setFocused(false);
           }
         }}
         className="inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

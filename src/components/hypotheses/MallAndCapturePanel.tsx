@@ -223,7 +223,7 @@ export function MallAndCapturePanel({
               </div>
 
               {/* Manual Share Per Week Strip */}
-              <div className="grid grid-cols-5 gap-1.5 text-center">
+              <div className="grid grid-cols-2 gap-1.5 text-center sm:grid-cols-[repeat(auto-fit,minmax(64px,1fr))]">
                 {captureWeekly.map((w) => (
                   <div key={w.weekStart} className="rounded-lg bg-tile px-1.5 py-1">
                     <p className="tabular-nums text-[10px] text-subtle">{w.shortLabel}</p>

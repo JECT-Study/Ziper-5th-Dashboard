@@ -87,10 +87,13 @@ export function Kpi02DetailPanel({ data }: Kpi02DetailPanelProps) {
                 <th className="py-2.5 pr-6 text-left font-medium">
                   <div className="flex flex-col gap-1">
                     <span>총 저장</span>
-                    <div className="tabular-nums flex justify-between text-[10px] font-normal text-subtle">
-                      {axis.ticks.map((tick) => (
-                        <span key={tick}>{formatCount(tick)}</span>
-                      ))}
+                    <div className="flex items-center gap-3">
+                      <div className="tabular-nums flex flex-1 justify-between text-[10px] font-normal text-subtle">
+                        {axis.ticks.map((tick) => (
+                          <span key={tick}>{formatCount(tick)}</span>
+                        ))}
+                      </div>
+                      <span className="w-16 shrink-0" aria-hidden="true" />
                     </div>
                   </div>
                 </th>

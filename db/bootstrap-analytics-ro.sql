@@ -39,7 +39,7 @@ SELECT
     pc.shop,
     NULLIF(
         regexp_replace(
-            lower(split_part(split_part(pc.product_url, '://', 2), '/', 1)),
+            lower(split_part(split_part(split_part(split_part(pc.product_url, '://', 2), '/', 1), '?', 1), '#', 1)),
             '^(www\.|m\.)',
             ''
         ),
@@ -49,14 +49,14 @@ SELECT
         WHEN pc.shop IN ('무신사', '에이블리', '지그재그') THEN pc.shop
         ELSE NULLIF(
             regexp_replace(
-                lower(split_part(split_part(pc.product_url, '://', 2), '/', 1)),
+                lower(split_part(split_part(split_part(split_part(pc.product_url, '://', 2), '/', 1), '?', 1), '#', 1)),
                 '^(www\.|m\.)',
                 ''
             ),
             ''
         )
     END AS mall_key,
-    (pc.shop IN ('무신사', '에이블리', '지그재그')) AS is_supported_mall,
+    COALESCE(pc.shop IN ('무신사', '에이블리', '지그재그'), FALSE) AS is_supported_mall,
     pc.metadata_source,
     pc.status,
     (pc.memo IS NOT NULL AND btrim(pc.memo) <> '') AS has_memo,

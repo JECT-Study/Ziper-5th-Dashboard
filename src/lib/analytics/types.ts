@@ -43,7 +43,7 @@ export interface SignupChannelRow {
 
 // 6~8. KPI-02: save.weekly, save.period-average, save.weekly-active-user-average
 export interface SaveWeeklyRow {
-  weekStart: string; // ISO YYYY-MM-DD (최신순 정렬 키)
+  weekStart: string; // ISO YYYY-MM-DD (오름차순 정렬 키; 표 표시 시 최신순 반전)
   rangeLabel: string; // 예: "12.01–07"
   badge: 'this-week' | 'last-week' | null;
   isCompleteWeek: boolean;

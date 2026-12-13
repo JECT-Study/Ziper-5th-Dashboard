@@ -56,6 +56,10 @@ function buildDailySignupSeries(
 
   for (let i = 0; i < days; i += 1) {
     const dayNum = 13 - (days - 1 - i);
+    const bucketKey =
+      dayNum <= 0
+        ? `2026-11-${String(30 + dayNum).padStart(2, '0')}`
+        : `2026-12-${String(dayNum).padStart(2, '0')}`;
     const label = dayNum <= 0 ? `11.${30 + dayNum}` : `12.${String(dayNum).padStart(2, '0')}`;
     const dailyNew =
       i === days - 1
@@ -63,7 +67,7 @@ function buildDailySignupSeries(
         : Math.max(1, Math.round((newCount / days) * (0.8 + ((i * 3) % 5) * 0.1)));
     running = Math.min(activeTotal, running + dailyNew);
     points.push({
-      bucketKey: `day-${i}`,
+      bucketKey,
       label,
       activeCumulativeProxy: running,
       newSignups: dailyNew,
@@ -422,7 +426,45 @@ function buildActionSegments(
       emptyReason:
         emptyReason ??
         '선택 기간에 첫 저장 후 7일이 지난 사용자가 아직 없습니다. 기간을 14일 이상으로 늘려 보세요.',
-      segments: [],
+      segments: [
+        {
+          segment: 'ONE_OFF',
+          label: '1회성 이탈형',
+          ruleDescription: '첫 저장 후 7일이 지난 뒤 기록된 행동 없음',
+          colorVar: 'var(--secondary)',
+          userCount: 0,
+          sharePct: null,
+          avgSavedCards: null,
+        },
+        {
+          segment: 'SHOPPER',
+          label: '쇼핑 전환형',
+          ruleDescription: '원본 이동 1회 이상 · 이동 또는 구매 상품이 전체 저장의 30% 이상',
+          colorVar: 'var(--ziper-halo-series-click)',
+          userCount: 0,
+          sharePct: null,
+          avgSavedCards: null,
+        },
+        {
+          segment: 'CURATOR',
+          label: '큐레이션·비교형',
+          ruleDescription:
+            '탐색·정리 건수가 저장 건수 이상이거나, 직접 만든 활성 보드 2개 이상 보유 + 재조회 1회 이상',
+          colorVar: 'var(--ziper-halo-series-organize)',
+          userCount: 0,
+          sharePct: null,
+          avgSavedCards: null,
+        },
+        {
+          segment: 'COLLECTOR',
+          label: '수집형',
+          ruleDescription: '7일 이후 활동했지만 위 유형에 속하지 않음 (저장 중심)',
+          colorVar: 'var(--primary)',
+          userCount: 0,
+          sharePct: null,
+          avgSavedCards: null,
+        },
+      ],
     };
   }
 
@@ -781,12 +823,19 @@ export class MockDashboardDataProvider implements DashboardDataProvider {
           totalCount: totalSavedInPeriod,
         },
         captureSourceWeekly,
-        unsupportedDomains: unsupportedRaw.map(([host, cards, users], index) => ({
-          rank: index + 1,
-          normalizedHost: host,
-          savedCards: scaleCount(cards, periodScale),
-          uniqueSavers: scaleCount(users, Math.pow(meta.scale, 0.75) * testFactor),
-        })),
+        unsupportedDomains: unsupportedRaw.map(([host, cards, users], index) => {
+          const scaledCards = scaleCount(cards, periodScale);
+          const scaledUsers = Math.min(
+            scaledCards,
+            scaleCount(users, Math.pow(meta.scale, 0.75) * testFactor),
+          );
+          return {
+            rank: index + 1,
+            normalizedHost: host,
+            savedCards: scaledCards,
+            uniqueSavers: scaledUsers,
+          };
+        }),
         contextUsage: {
           savedCardCount: totalSavedInPeriod,
           savedUserCount,

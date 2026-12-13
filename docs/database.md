@@ -39,6 +39,8 @@ DBA는 [bootstrap-analytics-ro.sql](../db/bootstrap-analytics-ro.sql) 템플릿�
 | `v_tags` & `v_product_card_tags` | `tags`, `product_card_tags` | `tags.id`, `is_default`, `user_id`, `created_at`, `product_card_tags.card_id`, `tag_id` | `F-03` 커스텀 태그 생성, `HYP-04` 맥락 보존 |
 | `v_user_actions` | 위 뷰 통합 (`UNION ALL`) | `user_id`, `action_category`, `action_type`, `action_at` | `KPI-03` 7일+ 활성 재방문, `F-03` Action Mix & 행동 유형 세그먼트 |
 
-## 4. 로컬 개발 검증
+## 4. 로컬·CI SQL View 계약 검증
 
-운영 Supabase 프로젝트 생성 전에는 `Ziper-5th-Server`의 로컬 Compose PostgreSQL(17.6)에 `bootstrap-analytics-ro.sql`을 적용해 동일한 `ziper_dashboard_ro` 권한으로 쿼리를 검증한다.
+- 운영 Supabase 프로젝트 연결 시 CA 인증서는 파일 경로(`DATABASE_SSL_ROOT_CERT`) 또는 Vercel 환경변수용 Base64 PEM(`DATABASE_SSL_ROOT_CERT_BASE64`)으로 주입한다.
+- `v_product_cards.is_supported_mall`은 `shop IS NULL`인 수기 저장 카드가 3치 논리(`NULL`)로 누락되지 않도록 `COALESCE(pc.shop IN (...), FALSE)`로 고정하며, `normalized_host`는 쿼리 스트링(`?`)과 프래그먼트(`#`)를 제거한 소문자 호스트만 노출한다.
+- 로컬 Docker 또는 GitHub Actions PostgreSQL 17.6에서 `npm run test:db`를 실행하면 8개 뷰 컬럼·순서·`udt_name` 스냅샷(`src/lib/analytics/view-contract.ts`), SQL View 변경 변이 즉시 실패 테스트, `ziper_dashboard_ro` PII 차단(`42501`/`25006`), 빈 DB 및 결정적 시드 집계를 자동 검증한다. `ZIPER_SERVER_MIGRATIONS_DIR`을 지정하면 `Ziper-5th-Server`의 실제 Flyway 마이그레이션(`V1`~최신)을 직접 적용해 스키마 정합성을 교차 검증할 수 있다.

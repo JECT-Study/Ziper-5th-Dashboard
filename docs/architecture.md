@@ -15,15 +15,18 @@ flowchart LR
 
 ## 2. Next.js 16 BFF 강한 캐시 전략
 
-### 2.1 고정 캐시 키 화이트리스트
-무인증 공개 환경에서 임의 쿼리 파라미터로 캐시를 우회해 운영 DB를 과부하시키는 공격을 원천 차단한다. 모든 조회 파라미터는 `src/lib/filters.ts`의 `zod` 스키마를 통과한 화이트리스트 값만 허용한다.
+### 2.1 고정 캐시 키 화이트리스트 및 읽기 전용 API
+무인증 공개 환경에서 임의 쿼리 파라미터로 캐시를 우회해 운영 DB를 과부하시키는 공격을 원천 차단한다. 모든 조회 파라미터는 `src/lib/filter-params.ts`의 화이트리스트 값만 허용한다.
 
 - `period`: `'7d' | '14d' | '30d' | '90d' | 'all'` (5종)
 - `revisitDays`: `1 | 3 | 7 | 14` (4종)
 - `excludeTest`: `true | false` (2종)
 - **총 가능한 캐시 키 수**: `5 × 4 × 2 = 40개` 상한 고정
+- **읽기 전용 계약 API ([ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md))**:
+  - `GET /api/analytics`: 동일한 40개 캐시 키(`getCachedDashboardPayload`)를 재사용하며, 허용 목록 외 파라미터나 잘못된 값은 **HTTP 400**, 쓰기 메서드는 **HTTP 405**로 차단한다.
+  - `GET /api/health`: 캐시를 우회(`no-store`)해 DB 연결·`default_transaction_read_only = on`·8개 `ziper_analytics.v_*` 뷰 컬럼/타입 스냅샷·`SELECT 1` 프로브를 검사하며, 드리프트 발견 시 **HTTP 503**을 반환한다.
 - **UI 전용 URL 상태 분리 ([ADR 0003](adr/0003-client-view-state-and-ppr-shell.md))**: `tab`, `selectedKpi`, `bucket`, `funnelBasis`는 `DashboardViewContext`가 `window.history.replaceState()`로 클라이언트에서만 URL을 동기화해 RSC 서버 왕복 없이 즉시 전환한다. `period`, `revisitDays`, `excludeTest` 3개 전역 필터만 `router.replace()`로 서버 데이터를 재요청하며, BFF 캐시 키 40개 상한은 그대로 유지한다.
-- **PPR 정적 셸 및 번들 경계**: `AppHeader`(로고·제목·릴리스 배지)는 `<Suspense>` 바깥 정적 HTML로 프리렌더하고 `FreshnessBadgeSlot`과 본문만 스트리밍한다. 클라이언트 공용 파라미터 파서(`src/lib/filter-params.ts`)는 `zod`를 포함하지 않아 클라이언트 번들 크기를 최소화한다.
+- **PPR 정적 셸 및 번들 경계**: `AppHeader`(로고·제목·릴리스 배지)는 `<Suspense>` 바깥 정적 HTML로 프리렌더하고 `FreshnessBadgeSlot`과 본문만 스트리밍한다. 클라이언트 공용 파라미터 파서(`src/lib/filter-params.ts`)는 `zod`를 포함하지 않아 클라이언트 번들 크기를 최소화한다(CI에서 클라이언트 청크 `zod` 0건을 자동 검증한다).
 
 ### 2.2 Cache Components (`'use cache'` + `cacheLife` + `cacheTag`)
 - `next.config.ts`에서 `cacheComponents: true`와 `partialPrefetching: true`를 함께 활성화한다.
@@ -41,10 +44,13 @@ flowchart LR
 2. **컴파일 타임 서버 경계**: DB 클라이언트와 환경변수 파서는 `import 'server-only'`를 선언해 실수로 Client Component에 번들되는 것을 빌드 단계에서 차단한다.
 3. **사후 인증 확장성**: 1차는 비식별 집계 지표 + 무인증 + 강한 BFF 캐시(안 B)로 시작하되, 추후 팀 외부 비공개 요구가 생기면 Next.js `proxy.ts`/`middleware.ts` 1개 파일 추가로 공유 패스코드 또는 접근 제어(Vercel Password Protection / Cloudflare Access)를 무중단으로 얹을 수 있다.
 
-## 4. 프론트엔드 스택 및 2단계 데이터 어댑터 구조
+## 4. 프론트엔드 스택, 2단계 데이터 어댑터 및 호스팅·계약 검증
 
 - **UI·차트 스택**: `Tailwind CSS v4` + `Recharts` + `lucide-react` ([ADR 0002](adr/0002-frontend-stack-and-metric-semantics.md)). [ui.pen](../ui.pen)의 Halo 라이트 테마 색상·타이포그래피·간격 토큰을 `src/app/globals.css` CSS 변수로 이식해 일관성을 유지한다.
 - **2단계 데이터 어댑터 분리**:
   - 모든 화면 컴포넌트는 `src/lib/analytics/types.ts`의 27개 논리 모델 TypeScript 계약(`DashboardPayload`)만 소비한다.
-  - **1차 (프론트엔드 최소 슬라이스 단계)**: `src/lib/analytics/mock-provider.ts`가 필터(`period`, `revisitDays`, `excludeTest`)와 미성숙/빈 상태 규칙(`Q1`~`Q8`)을 반영한 결정론적 시뮬레이션 데이터를 제공한다.
-  - **2차 (실데이터 연결 단계)**: 동일한 `DashboardDataProvider` 인터페이스 뒤에 `postgres.js` + `'use cache'` 기반 Supabase `ziper_analytics` 조회 구현체를 연결해 UI 수정 없이 교체한다.
+  - **Mock 어댑터 (`src/lib/analytics/mock-provider.ts`)**: `DASHBOARD_DATA_SOURCE=mock` 또는 `DATABASE_URL` 미설정 시 필터와 `Q1`~`Q8` 규칙을 반영한 결정론적 시뮬레이션 데이터를 제공한다.
+  - **실데이터 어댑터 (`src/lib/analytics/postgres-provider.ts`)**: `DATABASE_URL` 설정 시 `postgres.js` + `ziper_dashboard_ro`로 8개 `ziper_analytics` 비식별 뷰를 직접 집계하고 런타임 `DashboardPayloadSchema` (`zod` `strictObject`) 검증을 통과한 결과만 반환한다.
+- **호스팅 및 PR 계약 파이프라인 ([ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md))**:
+  - `JECT-Study` Public GitHub 저장소를 **Vercel Hobby** (`vercel.json` 서울 단일 리전 `icn1`)에 무료 상시 배포(`*.vercel.app` → 추후 `dashboard.ziper.cc` CNAME 연결)한다.
+  - 매 PR마다 GitHub Actions에서 PG17 SQL View 스냅샷·변이 테스트·PII 차단·시드 E2E 및 라이브 HTTP API 계약 검증(`scripts/verify-api-contract.ts`)을 실행하고 결과를 PR 코멘트로 자동 게시한다. Vercel Preview 배포 완료 시에도 실제 Preview URL을 대상으로 동일한 라이브 API 검증을 수행한다.

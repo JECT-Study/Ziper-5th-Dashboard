@@ -4,8 +4,8 @@ Ziper 서비스의 PM과 팀원이 별도 백엔드 서버나 SQL 수동 추출 
 
 ## 현재 상태
 
-- **완료**: 1차 기능 PRD([docs/prd.md](docs/prd.md)), 화면 데이터 매핑·지표 경계 확정([docs/ui-data-mapping.md](docs/ui-data-mapping.md)), 계층적 문서 체계([docs/context-map.md](docs/context-map.md)), Halo UI 설계 원본([ui.pen](ui.pen)), Supabase 읽기 전용 DBA 템플릿([db/bootstrap-analytics-ro.sql](db/bootstrap-analytics-ro.sql)), 최소 핵심 의존성 기반 Next.js 16 스캐폴딩
-- **진행 중**: Tailwind CSS + Recharts 기반 프론트엔드 최소 기능 슬라이스 구현(Mock 데이터 어댑터) → 이후 Supabase Read-Only BFF 쿼리 연결
+- **완료**: 1차 기능 PRD([docs/prd.md](docs/prd.md)), 화면 데이터 매핑·지표 경계 확정([docs/ui-data-mapping.md](docs/ui-data-mapping.md)), Halo UI 전체 슬라이스 1~4 및 접근성·PPR 리팩토링, 실제 PostgreSQL Read-Only Provider(`PostgresDashboardDataProvider`), 읽기 전용 계약 API(`GET /api/analytics`, `GET /api/health`), PG17 SQL View 스냅샷·드리프트 변이·PII 차단·시드 E2E 테스트, PR 라이브 API 계약 검증 파이프라인, Vercel Hobby(`icn1`) 배포 설정
+- **배포 준비**: `JECT-Study` Public 저장소에 푸시 후 Vercel Hobby 프로젝트 연동(`DATABASE_URL`, `EXCLUDED_USER_IDS` 환경변수 설정) → 추후 `dashboard.ziper.cc` 커스텀 도메인 연결
 
 ## 문서 진입점
 
@@ -26,8 +26,16 @@ cp .env.example .env.local
 npm install
 npm run typecheck
 npm run lint
+npm run test:unit
 npm run build
 npm run dev
+```
+
+PostgreSQL 17 SQL View 계약·PII 격리·실데이터 E2E 검증과 라이브 API 계약 검증은 아래와 같이 실행합니다.
+
+```sh
+TEST_ADMIN_DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable" npm run test:db
+npm run verify:api -- --base-url=http://127.0.0.1:3000 --expect-source=supabase
 ```
 
 `.env.local`에는 실제 비밀 값을 커밋하지 마세요. Supabase 읽기 전용 역할과 비식별 뷰 프로비저닝 절차는 [DB 문서](docs/database.md)를 따릅니다.

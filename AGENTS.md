@@ -20,5 +20,13 @@
 ```sh
 npm run typecheck
 npm run lint
+npm run test:unit
 npm run build
+```
+
+SQL View·DB 쿼리 변경 시 PostgreSQL 17에서 아래 계약 검증도 통과해야 합니다.
+
+```sh
+TEST_ADMIN_DATABASE_URL="..." npm run test:db
+npm run verify:api -- --base-url=http://127.0.0.1:3415 --expect-source=supabase
 ```

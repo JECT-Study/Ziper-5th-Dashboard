@@ -19,6 +19,9 @@
 | --- | --- | --- |
 | [ui.pen](../ui.pen) | Pencil 기반 대시보드 UI 설계 원본과 프레임별 데이터 모델 매핑 | [PRD §5 논리 IA](prd.md#5-후속-ui-설계를-위한-논리적-정보-구조ia-및-데이터-형태-매핑), [화면 데이터 매핑](ui-data-mapping.md) |
 | [bootstrap-analytics-ro.sql](../db/bootstrap-analytics-ro.sql) | Supabase DBA 실행용 읽기 전용 역할·비식별 뷰 템플릿 | [데이터베이스](database.md) |
+| [vercel.json](../vercel.json) | Vercel Hobby 서울(`icn1`) 단일 리전 배포 설정 | [아키텍처](architecture.md), [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
+| [verify-api-contract.ts](../scripts/verify-api-contract.ts) | PR CI 및 Vercel Preview 대상 라이브 HTTP API·SQL View 계약 검증 스크립트 | [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
+| [ci-contract.yml](../.github/workflows/ci-contract.yml) · [preview-api-contract.yml](../.github/workflows/preview-api-contract.yml) | PG17 SQL View 계약 테스트 및 PR 리뷰 자동 API 검증 파이프라인 | [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
 
 ## 결정 이력 (ADR)
 
@@ -27,3 +30,4 @@
 - [0001 별도 백엔드 없는 Next.js 16 BFF 캐시와 Read-Only DB 조회](adr/0001-bff-cache-and-readonly-db.md)
 - [0002 프론트엔드 스택(Tailwind·Recharts), 지표 경계 및 URL 상태 분리](adr/0002-frontend-stack-and-metric-semantics.md)
 - [0003 UI 전용 상태의 클라이언트 전환, zod 번들 분리 및 PPR 정적 셸 확장](adr/0003-client-view-state-and-ppr-shell.md)
+- [0004 Vercel Hobby 무료 호스팅, 읽기 전용 API 계약 및 SQL View 변경 즉시 감지 파이프라인](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md)

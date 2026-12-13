@@ -22,6 +22,7 @@ flowchart LR
 - `revisitDays`: `1 | 3 | 7 | 14` (4종)
 - `excludeTest`: `true | false` (2종)
 - **총 가능한 캐시 키 수**: `5 × 4 × 2 = 40개` 상한 고정
+- **UI 전용 URL 상태 분리**: `tab`, `selectedKpi`, `bucket`, `funnelBasis`는 URL 쿼리에 동기화해 탭 이동·링크 공유 시 상태를 유지하지만, **BFF 데이터 캐시 키에는 포함하지 않는다** (`KPI-01`의 `day`/`week` 시리즈와 `HYP-03`의 `card`/`user` 퍼널을 동일 40키 캐시 응답에 함께 담아 반환).
 
 ### 2.2 Cache Components (`'use cache'` + `cacheLife` + `cacheTag`)
 - `next.config.ts`에서 `cacheComponents: true`와 `partialPrefetching: true`를 함께 활성화한다.
@@ -39,7 +40,10 @@ flowchart LR
 2. **컴파일 타임 서버 경계**: DB 클라이언트와 환경변수 파서는 `import 'server-only'`를 선언해 실수로 Client Component에 번들되는 것을 빌드 단계에서 차단한다.
 3. **사후 인증 확장성**: 1차는 비식별 집계 지표 + 무인증 + 강한 BFF 캐시(안 B)로 시작하되, 추후 팀 외부 비공개 요구가 생기면 Next.js `proxy.ts`/`middleware.ts` 1개 파일 추가로 공유 패스코드 또는 접근 제어(Vercel Password Protection / Cloudflare Access)를 무중단으로 얹을 수 있다.
 
-## 4. 의존성 관리 원칙
+## 4. 프론트엔드 스택 및 2단계 데이터 어댑터 구조
 
-- 1차 스캐폴딩 단계에서는 UI/차트 라이브러리 없이 핵심 실행 의존성(`next`, `react`, `react-dom`, `postgres`, `zod`, `server-only`)만 유지한다.
-- UI 프레임워크(Tailwind, shadcn/ui 등)와 차트 라이브러리(Recharts 등)는 [ui.pen](../ui.pen) 설계 확정 후 목적에 맞게 선택해 추가한다.
+- **UI·차트 스택**: `Tailwind CSS v4` + `Recharts` + `lucide-react` ([ADR 0002](adr/0002-frontend-stack-and-metric-semantics.md)). [ui.pen](../ui.pen)의 Halo 라이트 테마 색상·타이포그래피·간격 토큰을 `src/app/globals.css` CSS 변수로 이식해 일관성을 유지한다.
+- **2단계 데이터 어댑터 분리**:
+  - 모든 화면 컴포넌트는 `src/lib/analytics/types.ts`의 27개 논리 모델 TypeScript 계약(`DashboardPayload`)만 소비한다.
+  - **1차 (프론트엔드 최소 슬라이스 단계)**: `src/lib/analytics/mock-provider.ts`가 필터(`period`, `revisitDays`, `excludeTest`)와 미성숙/빈 상태 규칙(`Q1`~`Q8`)을 반영한 결정론적 시뮬레이션 데이터를 제공한다.
+  - **2차 (실데이터 연결 단계)**: 동일한 `DashboardDataProvider` 인터페이스 뒤에 `postgres.js` + `'use cache'` 기반 Supabase `ziper_analytics` 조회 구현체를 연결해 UI 수정 없이 교체한다.

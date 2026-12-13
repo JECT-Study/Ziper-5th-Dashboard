@@ -4,13 +4,14 @@ Ziper 서비스의 PM과 팀원이 별도 백엔드 서버나 SQL 수동 추출 
 
 ## 현재 상태
 
-- **완료**: 1차 기능 PRD([docs/prd.md](docs/prd.md)), 계층적 문서 체계([docs/context-map.md](docs/context-map.md)), Supabase 읽기 전용 DBA 템플릿([db/bootstrap-analytics-ro.sql](db/bootstrap-analytics-ro.sql)), 최소 핵심 의존성 기반 Next.js 16 스캐폴딩, 빈 UI 설계 캔버스([ui.pen](ui.pen))
-- **예정**: `docs/prd.md` 기반 UI 설계(`ui.pen` 확정 및 UI/차트 라이브러리 선정) → 읽기 전용 SQL 쿼리 및 대시보드 화면 구현
+- **완료**: 1차 기능 PRD([docs/prd.md](docs/prd.md)), 화면 데이터 매핑·지표 경계 확정([docs/ui-data-mapping.md](docs/ui-data-mapping.md)), 계층적 문서 체계([docs/context-map.md](docs/context-map.md)), Halo UI 설계 원본([ui.pen](ui.pen)), Supabase 읽기 전용 DBA 템플릿([db/bootstrap-analytics-ro.sql](db/bootstrap-analytics-ro.sql)), 최소 핵심 의존성 기반 Next.js 16 스캐폴딩
+- **진행 중**: Tailwind CSS + Recharts 기반 프론트엔드 최소 기능 슬라이스 구현(Mock 데이터 어댑터) → 이후 Supabase Read-Only BFF 쿼리 연결
 
 ## 문서 진입점
 
 - [문서 지도 — 작업 전 먼저 읽기](docs/context-map.md)
 - [1차 기능 PRD 및 지표 사전](docs/prd.md)
+- [화면 데이터 매핑 및 확정 기준](docs/ui-data-mapping.md)
 - [BFF 캐시 및 접근 보호 아키텍처](docs/architecture.md)
 - [Supabase 읽기 전용 DB 및 비식별 뷰 계약](docs/database.md)
 - [에이전트 작업 규칙](AGENTS.md)

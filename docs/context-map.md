@@ -9,8 +9,9 @@
 | [README](../README.md) | 프로젝트 목적·진행 상태·실행 진입점 | 구현 단계·의존성·로컬 실행 명령 변경 시 반영 |
 | [AGENTS](../AGENTS.md) | 작업 경계·보안 금지 사항·검증 명령 | 보안·캐시·문서 동기화 규칙 변경 시 반영 |
 | [PRD](prd.md) | 제품 목적·핵심 가설·지표 사전·논리 IA | KPI 정의·분모·유스케이스 분류·가설 지표·조회 필터 변경 시 반영 |
-| [아키텍처](architecture.md) | Next.js 16 BFF·캐시 전략·접근 보호 | 캐시 TTL·허용 파라미터 키·헤더·인증 도입 변경 시 반영 |
+| [아키텍처](architecture.md) | Next.js 16 BFF·캐시 전략·프론트엔드 스택·접근 보호 | 캐시 TTL·허용 파라미터 키·헤더·UI 스택·인증 도입 변경 시 반영 |
 | [데이터베이스](database.md) | Supabase Read-Only 연결·권한·비식별 뷰 | `Ziper-5th-Server` 스키마 변경 또는 `ziper_analytics` 뷰 수정 시 반영 |
+| [화면 데이터 매핑](ui-data-mapping.md) | `ui.pen` 프레임별 27개 데이터 모델·링크·확정 집계 규칙(`Q1`~`Q9`, `NAV-01`~`05`) | 모델 정의·기간 경계·빈 상태·인터랙션 전환 규칙 변경 시 반영 |
 
 ## 설계·인프라 원본 파일
 
@@ -24,3 +25,4 @@
 장기적인 아키텍처·캐시·DB 권한·접근 제어 결정은 `docs/adr/`에 배경·결정·대안·영향을 기록하고 이 목록에 연결합니다.
 
 - [0001 별도 백엔드 없는 Next.js 16 BFF 캐시와 Read-Only DB 조회](adr/0001-bff-cache-and-readonly-db.md)
+- [0002 프론트엔드 스택(Tailwind·Recharts), 지표 경계 및 URL 상태 분리](adr/0002-frontend-stack-and-metric-semantics.md)

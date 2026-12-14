@@ -10,9 +10,24 @@ const HEALTH_HEADERS = {
 export async function GET() {
   await connection();
 
-  const health = await getAnalyticsHealth();
-  return NextResponse.json(health, {
-    status: health.status === 'ok' ? 200 : 503,
-    headers: HEALTH_HEADERS,
-  });
+  try {
+    const health = await getAnalyticsHealth();
+    return NextResponse.json(health, {
+      status: health.status === 'ok' ? 200 : 503,
+      headers: HEALTH_HEADERS,
+    });
+  } catch (err) {
+    const safeName = err instanceof Error ? err.name : 'UnknownError';
+    console.error(`[api/health] failed (${safeName})`);
+    return NextResponse.json(
+      {
+        status: 'error',
+        error: 'HEALTH_CHECK_UNAVAILABLE',
+      },
+      {
+        status: 503,
+        headers: HEALTH_HEADERS,
+      },
+    );
+  }
 }

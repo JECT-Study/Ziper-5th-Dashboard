@@ -115,8 +115,9 @@ export async function setupPgContractDb(): Promise<PgTestContext> {
 
   const roSql = postgres(roDatabaseUrl, {
     ssl: parsedAdmin.searchParams.get('sslmode') === 'disable' ? false : 'prefer',
-    max: 4,
+    max: 1,
     prepare: false,
+    fetch_types: false,
     connection: { TimeZone: 'Asia/Seoul' },
     onnotice: () => {},
   });

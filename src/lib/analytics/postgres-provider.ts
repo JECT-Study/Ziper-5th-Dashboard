@@ -177,7 +177,8 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
     const lastWeekStartIso = kstDateStartToUtc(win.lastWeekStartKst).toISOString();
     const excludedIds =
       filters.excludeTest && this.excludedUserIds.length > 0 ? [...this.excludedUserIds] : [-1];
-    const excludedParam = this.sql.array(excludedIds, 20);
+    // Plain text array literal + explicit ::bigint[] cast avoids postgres.js cold-start typeArrayMap races
+    const excludedParam = `{${excludedIds.join(',')}}`;
     const revisitDays = filters.revisitDays;
 
     const sql = this.sql;
@@ -215,7 +216,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         SELECT to_char(MIN(created_at AT TIME ZONE 'Asia/Seoul'), 'YYYY-MM-DD') AS earliest_date
         FROM ziper_analytics.v_users
         WHERE created_at <= ${nowIso}::timestamptz
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
       `,
 
       // 1b. KPI-01 snapshot & new period & baseline active before period
@@ -253,7 +254,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           ) AS active_before_this_week
         FROM ziper_analytics.v_users
         WHERE created_at <= ${nowIso}::timestamptz
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
       `,
 
       // 1c. KPI-01 signup channels
@@ -266,7 +267,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           COUNT(*) AS cnt
         FROM ziper_analytics.v_users
         WHERE created_at <= ${nowIso}::timestamptz
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
       `,
 
@@ -279,7 +280,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_users
         WHERE created_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
         ORDER BY 1 ASC
       `,
@@ -293,7 +294,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_users
         WHERE created_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
         ORDER BY 1 ASC
       `,
@@ -303,7 +304,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         SELECT to_char(MIN(created_at AT TIME ZONE 'Asia/Seoul'), 'YYYY-MM-DD') AS earliest_card_date
         FROM ziper_analytics.v_product_cards
         WHERE created_at <= ${nowIso}::timestamptz
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
       `,
 
       // 2b. KPI-02 latest completed ISO week (period-independent, Q6)
@@ -314,7 +315,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_product_cards
         WHERE created_at >= ${lastWeekStartIso}::timestamptz
           AND created_at < ${thisWeekStartIso}::timestamptz
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
       `,
 
       // 2c. KPI-02 weekly rows in period (ASC)
@@ -326,7 +327,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_product_cards
         WHERE created_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
         ORDER BY 1 ASC
       `,
@@ -339,7 +340,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_product_cards
         WHERE created_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
       `,
 
       // 3a. KPI-03 & F-03 Segments: per-mature-user metrics (single coherent cohort!)
@@ -365,7 +366,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
             COUNT(*) AS total_saved_cards
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
           GROUP BY user_id
         ),
         mature_cohort AS (
@@ -460,7 +461,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           SELECT user_id, MIN(created_at) AS first_saved_at
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
           GROUP BY user_id
         )
         SELECT DISTINCT
@@ -495,7 +496,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards pc
           WHERE pc.created_at <= ${nowIso}::timestamptz - (${revisitDays}::int * INTERVAL '1 day')
             AND (${periodStartIso}::timestamptz IS NULL OR pc.created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (pc.user_id = ANY(${excludedParam}))
+            AND NOT (pc.user_id = ANY(${excludedParam}::bigint[]))
         )
         SELECT
           COUNT(*) AS mature_card_count,
@@ -517,7 +518,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           AND uce.viewed_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR uce.viewed_at >= ${periodStartIso}::timestamptz)
           AND uce.viewed_at >= pc.created_at + (${revisitDays}::int * INTERVAL '1 day')
-          AND NOT (pc.user_id = ANY(${excludedParam}))
+          AND NOT (pc.user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
         ORDER BY 1 ASC
       `,
@@ -537,7 +538,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         ),
         first_opens AS (
           SELECT
@@ -574,7 +575,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         WHERE uce.event_type = 'OPEN_ORIGINAL_URL'
           AND uce.viewed_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR uce.viewed_at >= ${periodStartIso}::timestamptz)
-          AND NOT (uce.user_id = ANY(${excludedParam}))
+          AND NOT (uce.user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
         ORDER BY 1 ASC
       `,
@@ -592,7 +593,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           SELECT user_id, MIN(created_at) AS first_saved_at
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
           GROUP BY user_id
         )
         SELECT
@@ -608,7 +609,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         WHERE ua.action_category IN ('ARCHIVE', 'EXPLORE', 'SHOPPING', 'CURATE')
           AND ua.action_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR ua.action_at >= ${periodStartIso}::timestamptz)
-          AND NOT (ua.user_id = ANY(${excludedParam}))
+          AND NOT (ua.user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY ua.action_category
       `,
 
@@ -619,7 +620,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_product_cards
         WHERE created_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY user_id
         HAVING COUNT(*) >= 2
       `,
@@ -645,7 +646,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards pc
           WHERE pc.created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR pc.created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (pc.user_id = ANY(${excludedParam}))
+            AND NOT (pc.user_id = ANY(${excludedParam}::bigint[]))
         )
         SELECT
           mall_group,
@@ -671,7 +672,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         WHERE uce.event_type IN ('VIEW_DETAIL', 'OPEN_ORIGINAL_URL')
           AND uce.viewed_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR uce.viewed_at >= ${periodStartIso}::timestamptz)
-          AND NOT (pc.user_id = ANY(${excludedParam}))
+          AND NOT (pc.user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
       `,
 
@@ -684,7 +685,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
         FROM ziper_analytics.v_product_cards
         WHERE created_at <= ${nowIso}::timestamptz
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY 1
         ORDER BY 1 ASC
       `,
@@ -700,7 +701,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
           AND NOT COALESCE(is_supported_mall, FALSE)
           AND normalized_host IS NOT NULL
-          AND NOT (user_id = ANY(${excludedParam}))
+          AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         GROUP BY normalized_host
         ORDER BY COUNT(*) DESC, COUNT(DISTINCT user_id) DESC, normalized_host ASC
         LIMIT 10
@@ -738,7 +739,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards pc
           WHERE pc.created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR pc.created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (pc.user_id = ANY(${excludedParam}))
+            AND NOT (pc.user_id = ANY(${excludedParam}::bigint[]))
         )
         SELECT
           COUNT(*) AS total_cards,
@@ -781,7 +782,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards pc
           WHERE pc.created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR pc.created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (pc.user_id = ANY(${excludedParam}))
+            AND NOT (pc.user_id = ANY(${excludedParam}::bigint[]))
         )
         SELECT
           COUNT(DISTINCT user_id) AS total_users,
@@ -804,7 +805,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         ),
         tagged_cards AS (
           SELECT DISTINCT pct.card_id
@@ -840,7 +841,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         )
         SELECT COUNT(DISTINCT ps.user_id) AS custom_tag_users
         FROM period_savers ps
@@ -857,7 +858,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           FROM ziper_analytics.v_product_cards
           WHERE created_at <= ${nowIso}::timestamptz
             AND (${periodStartIso}::timestamptz IS NULL OR created_at >= ${periodStartIso}::timestamptz)
-            AND NOT (user_id = ANY(${excludedParam}))
+            AND NOT (user_id = ANY(${excludedParam}::bigint[]))
         ),
         active_board_counts AS (
           SELECT pb.user_id

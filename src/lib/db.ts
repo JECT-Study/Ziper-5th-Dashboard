@@ -62,10 +62,12 @@ export function createAnalyticsSqlClient(options?: {
 
   return postgres(databaseUrl, {
     ssl,
-    max: options?.max ?? 4,
-    idle_timeout: 20,
+    max: options?.max ?? 1,
+    idle_timeout: 5,
+    max_lifetime: 60,
     connect_timeout: 5,
     prepare: false,
+    fetch_types: false,
     connection: {
       TimeZone: 'Asia/Seoul',
     },

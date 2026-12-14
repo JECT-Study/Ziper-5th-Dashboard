@@ -68,9 +68,6 @@ export function createAnalyticsSqlClient(options?: {
     connect_timeout: 5,
     prepare: false,
     fetch_types: false,
-    connection: {
-      TimeZone: 'Asia/Seoul',
-    },
     onnotice: () => {
       // Suppress PostgreSQL NOTICE noise in serverless logs
     },

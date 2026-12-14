@@ -28,7 +28,7 @@ psql "$ADMIN_DB_URL" -v ON_ERROR_STOP=1 -v dashboard_ro_password="$RO_PASS" -f d
 1. [Vercel Dashboard](https://vercel.com/new) → **Import Git Repository** → `JECT-Study/Ziper-5th-Dashboard` 선택
 2. **Environment Variables** 설정 (Production & Preview):
    - `DASHBOARD_DATA_SOURCE` = `supabase` *(운영 DB 준비 전 화면 확인만 먼저 하려면 `mock`으로 시작 가능)*
-   - `DATABASE_URL` = `postgresql://ziper_dashboard_ro.<project-ref>:<RO_PASS>@aws-0-ap-northeast-2.pooler.supabase.com:5432/postgres?sslmode=verify-full`
+   - `DATABASE_URL` = `postgresql://ziper_dashboard_ro.<project-ref>:<RO_PASS>@aws-1-ap-northeast-2.pooler.supabase.com:6543/postgres?sslmode=verify-full` *(서버리스 커넥션 고갈 방지를 위해 Transaction Pooler 6543 포트 사용)*
    - `DATABASE_SSL_ROOT_CERT_BASE64` = *(Supabase CA PEM 필요 시 `base64 -i prod-ca-2021.crt | tr -d '\n'` 결과)*
    - `EXCLUDED_USER_IDS` = *(내부·QA 계정 ID 쉼표 구분, 예: `1,2,3`)*
 3. **Deploy** 클릭 → 기본 `*.vercel.app` 무료 상시 URL 발급

@@ -8,7 +8,7 @@
 flowchart LR
     PM["PM / 팀원 브라우저"] -->|HTTPS| Next["Next.js 16 App Router (BFF / Vercel)"]
     Next -->|"'use cache' + cacheLife (1~3분)"| Cache["Next.js Data Cache (최대 40개 고정 키)"]
-    Next -->|"TLS + Read-Only SQL (postgres.js)"| Pooler["Supabase Session Pooler (5432)"]
+    Next -->|"TLS + Read-Only SQL (postgres.js, prepare:false)"| Pooler["Supabase Transaction Pooler (6543)"]
     Pooler -->|"ROLE: ziper_dashboard_ro (timeout 5s)"| Views["ziper_analytics 비식별 뷰"]
     Views --> DB[("ziper 운영 스키마")]
 ```

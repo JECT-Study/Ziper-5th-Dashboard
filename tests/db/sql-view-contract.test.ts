@@ -236,6 +236,68 @@ describe.skipIf(!HAS_PG)('PostgreSQL 17 SQL View, PII Isolation, Drift & Seed E2
   });
 
   describe('2. SQL View Drift Immediate-Failure Proof (Mutation Tests)', () => {
+    it('rejects a writable connection even if every view is valid', async () => {
+      const session = await ctx.roSql.reserve();
+      try {
+        await session`SET default_transaction_read_only = off`;
+        const health = await checkPostgresAnalyticsHealth(session, FIXED_NOW);
+        expect(health.views.schemaContractValid).toBe(true);
+        expect(health.database.readOnlyEnforced).toBe(false);
+        expect(health.status).toBe('error');
+      } finally {
+        await session`RESET default_transaction_read_only`;
+        session.release();
+      }
+    });
+
+    it('rejects disabled (0) or excessive (30s) statement_timeout even if every view is valid', async () => {
+      const session = await ctx.roSql.reserve();
+      try {
+        await session`SET statement_timeout = 0`;
+        const disabledHealth = await checkPostgresAnalyticsHealth(session, FIXED_NOW);
+        expect(disabledHealth.views.schemaContractValid).toBe(true);
+        expect(disabledHealth.database.statementTimeout).toBe('0');
+        expect(disabledHealth.status).toBe('error');
+
+        await session`SET statement_timeout = '30s'`;
+        const slowHealth = await checkPostgresAnalyticsHealth(session, FIXED_NOW);
+        expect(slowHealth.views.schemaContractValid).toBe(true);
+        expect(slowHealth.database.statementTimeout).toBe('30s');
+        expect(slowHealth.status).toBe('error');
+      } finally {
+        await session`RESET statement_timeout`;
+        session.release();
+      }
+    });
+
+    it('reports verifiedCount=7 (no double decrement) when one view (v_tags) is dropped', async () => {
+      try {
+        await ctx.adminSql.unsafe(`DROP VIEW ziper_analytics.v_tags`);
+        const health = await checkPostgresAnalyticsHealth(ctx.roSql, FIXED_NOW);
+        expect(health.status).toBe('error');
+        expect(health.views.missingViews).toEqual(['v_tags']);
+        expect(health.views.verifiedCount).toBe(7);
+      } finally {
+        await ctx.reapplyBootstrapViews();
+      }
+    });
+
+    it('fails the SELECT probe even if the view still has the correct columns', async () => {
+      try {
+        await ctx.adminSql.unsafe(`
+          CREATE OR REPLACE VIEW ziper_analytics.v_tags AS
+          SELECT id AS tag_id, user_id, is_default, created_at
+          FROM ziper.tags WHERE 1 / 0 = 1
+        `);
+        const health = await checkPostgresAnalyticsHealth(ctx.roSql, FIXED_NOW);
+        expect(health.status).toBe('error');
+        expect(health.views.verifiedCount).toBe(7);
+        expect(health.views.columnMismatches).toEqual(['v_tags: SELECT probe failed']);
+      } finally {
+        await ctx.reapplyBootstrapViews();
+      }
+    });
+
     it('immediately fails contract & health check when a view column is dropped', async () => {
       try {
         await ctx.adminSql.unsafe(`
@@ -445,6 +507,8 @@ describe.skipIf(!HAS_PG)('PostgreSQL 17 SQL View, PII Isolation, Drift & Seed E2
       expect(p30.kpi02.latestCompletedWeek.weekStart).toBe('2026-11-30');
       expect(p30.kpi02.latestCompletedWeek.totalSavedCards).toBe(1); // User 3 card 3003 on Dec 03
       expect(p30.kpi02.latestCompletedWeek.activeSavers).toBe(1);
+      expect(p30.kpi02.activeUserAverage.activeUserBase).toBe(4);
+      expect(p30.kpi02.periodAverage.weeklyEquivalentAverage).toBe(3); // 12 × 7 / 30
       expect(p7.kpi02.latestCompletedWeek).toEqual(p30.kpi02.latestCompletedWeek);
       expect(pAll.kpi02.latestCompletedWeek).toEqual(p30.kpi02.latestCompletedWeek);
       expect(p30InclQa.kpi02.latestCompletedWeek.totalSavedCards).toBe(3); // +2 QA cards on Dec 02
@@ -500,12 +564,91 @@ describe.skipIf(!HAS_PG)('PostgreSQL 17 SQL View, PII Isolation, Drift & Seed E2
         uniqueSavers: 1, // User 1
       });
 
+      // Two opens on Musinsa, one of them for a card saved before this period.
+      expect(p30.hypotheses.mallPerformance).toContainEqual({
+        mallGroup: '무신사', savedCards: 6, revisitEvents: 2,
+        originalOpenEvents: 2, originalOpenCtrPct: 16.7,
+      });
+      expect(p30.hypotheses.captureSourceShare).toMatchObject({ clientCount: 8, manualCount: 4 });
+      expect(p30.hypotheses.funnel.cardSteps.map((step) => step.count)).toEqual([12, 2, 2, 1]);
+      expect(p30.hypotheses.funnel.userSteps.map((step) => step.count)).toEqual([5, 2, 1, 1]);
+
       // HYP-04 Context Usage (Q2 & Q7)
       expect(p30.hypotheses.contextUsage.memo.cardCount).toBe(3); // Cards 1001, 1004, 2001 (1003 whitespace-only excluded!)
       expect(p30.hypotheses.contextUsage.customTag.userCount).toBe(2); // Users 1 (tag created before 30d!) & 2
       expect(p30.hypotheses.contextUsage.customTag.cardCount).toBe(1); // Card 1001 only (2001 has default tag)
       expect(p30.hypotheses.contextUsage.multiBoard.userCount).toBe(2); // Users 1 (2 boards) & 2 (3 boards)
       expect(p30.hypotheses.contextUsage.multiBoard.cardCount).toBe(2); // Cards 1001 & 2001 each in 2 active boards
+    });
+  });
+
+  describe('6. Exact time boundaries and repeated events', () => {
+    beforeAll(async () => {
+      await seedDeterministicDataset(ctx);
+      await ctx.adminSql.unsafe(`
+        UPDATE ziper.users SET created_at = '2026-11-14T00:00:00+09:00' WHERE id = 2;
+        INSERT INTO ziper.product_card_tags (card_id, tag_id, created_at)
+          VALUES (1002, 101, '2026-11-15T11:05:00+09:00');
+        INSERT INTO ziper.product_board_card (board_id, card_id, created_at)
+          VALUES (101, 1002, '2026-11-15T11:01:00+09:00');
+        INSERT INTO ziper.user_card_events (user_id, card_id, event_type, viewed_at) VALUES
+          (1, 1001, 'OPEN_ORIGINAL_URL', '2026-11-20T10:00:00+09:00'),
+          (5, 5001, 'VIEW_DETAIL', '2026-12-17T09:59:59+09:00'),
+          (5, 5001, 'VIEW_DETAIL', '2026-12-17T10:00:00+09:00');
+      `);
+    });
+
+    it('separates adjacent periods, first opens, tag types and initial board links', async () => {
+      const provider = new PostgresDashboardDataProvider(ctx.roSql, [QA_USER_ID], () => FIXED_NOW);
+      const data = await provider.getDashboardPayload({
+        period: '30d', revisitDays: 7, excludeTest: true,
+      });
+      expect(data.kpi01.newPeriod).toMatchObject({ currentCount: 4, previousCount: 1 });
+      expect(data.kpi05.firstLatency.medianMinutes).toBe(2880);
+      expect(data.hypotheses.contextUsage.customTag.cardCount).toBe(2);
+      // Three custom boards, one new custom tag, two board links strictly after one minute.
+      expect(data.retention.actionMix.categories.find((c) => c.category === 'CURATE')?.periodCount)
+        .toBe(6);
+    });
+
+    it('counts the exact seventh day but not one second earlier in the 14-day window', async () => {
+      const atBoundary = new Date('2026-12-17T10:00:00+09:00');
+      const read = (now: Date) =>
+        new PostgresDashboardDataProvider(ctx.roSql, [QA_USER_ID], () => now)
+          .getDashboardPayload({ period: '14d', revisitDays: 7, excludeTest: true });
+      const before = await read(new Date(atBoundary.getTime() - 1000));
+      const exact = await read(atBoundary);
+      expect(before.kpi03.summary.matureUserCount).toBe(0);
+      expect(before.kpi04.rate.matureCardCount).toBe(0);
+      expect(exact.kpi03.summary).toMatchObject({ matureUserCount: 1, returnedUserCount: 1 });
+      expect(exact.kpi04.rate).toMatchObject({ matureCardCount: 1, revisitedCardCount: 1 });
+      expect(exact.kpi04.totalEvents).toBe(before.kpi04.totalEvents + 1);
+      expect(exact.retention.actionMix.after7dTotalEvents)
+        .toBe(before.retention.actionMix.after7dTotalEvents + 1);
+    });
+
+    it('avoids double-rounding KPI-02 weeklyEquivalentAverage (15 cards / 30d -> 4, not 3)', async () => {
+      // Seed already has 12 cards in 30d window (excludeTest=true); add 3 cards => 15 cards -> 15 * 7 / 30 = 3.5 -> 4
+      try {
+        await ctx.adminSql.unsafe(`
+          INSERT INTO ziper.product_cards (
+            id, user_id, product_url, product_title, price, fallback_icon,
+            status, shop, metadata_source, is_deleted, deleted_at, created_at
+          ) OVERRIDING SYSTEM VALUE VALUES
+            (7001, 1, 'https://www.musinsa.com/products/7001', '반올림 검증 1', 10000, 'TOP', 'PLANNED', '무신사', 'CLIENT', FALSE, NULL, '2026-12-01T10:00:00+09:00'),
+            (7002, 1, 'https://www.musinsa.com/products/7002', '반올림 검증 2', 10000, 'TOP', 'PLANNED', '무신사', 'CLIENT', FALSE, NULL, '2026-12-01T10:05:00+09:00'),
+            (7003, 1, 'https://www.musinsa.com/products/7003', '반올림 검증 3', 10000, 'TOP', 'PLANNED', '무신사', 'CLIENT', FALSE, NULL, '2026-12-01T10:10:00+09:00');
+        `);
+        const provider = new PostgresDashboardDataProvider(ctx.roSql, [QA_USER_ID], () => FIXED_NOW);
+        const data = await provider.getDashboardPayload({
+          period: '30d', revisitDays: 7, excludeTest: true,
+        });
+        expect(data.kpi02.periodAverage.totalSavedCards).toBe(15);
+        expect(data.kpi02.periodAverage.weeklyEquivalentAverage).toBe(4);
+        expect(collectDashboardInvariantViolations(data)).toEqual([]);
+      } finally {
+        await ctx.adminSql.unsafe(`DELETE FROM ziper.product_cards WHERE id IN (7001, 7002, 7003)`);
+      }
     });
   });
 });

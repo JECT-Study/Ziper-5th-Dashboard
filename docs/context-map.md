@@ -22,6 +22,11 @@
 | [vercel.json](../vercel.json) | Vercel Hobby 서울(`icn1`) 단일 리전 배포 설정 | [아키텍처](architecture.md), [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
 | [verify-api-contract.ts](../scripts/verify-api-contract.ts) | PR CI 및 Vercel Preview 대상 라이브 HTTP API·SQL View 계약 검증 스크립트 | [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
 | [ci-contract.yml](../.github/workflows/ci-contract.yml) · [preview-api-contract.yml](../.github/workflows/preview-api-contract.yml) | PG17 SQL View 계약 테스트 및 PR 리뷰 자동 API 검증 파이프라인 | [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
+| [deploy-runbook.md](deploy-runbook.md) | Vercel Hobby 연결, Supabase `ziper_dashboard_ro` 프로비저닝 및 `dashboard.ziper.cc` 전환 절차 | [아키텍처](architecture.md), [데이터베이스](database.md), [ADR 0004](adr/0004-vercel-hobby-hosting-and-sql-view-contract-pipeline.md) |
+
+## 검증 기록
+
+- [2026-12-14 돌연변이 테스트](mutation-testing-2026-12-14.md) — `35c6752` 기준 원본 결함 재현 조건과 54개 변이별 테스트 보강 전후 결과
 
 ## 결정 이력 (ADR)
 

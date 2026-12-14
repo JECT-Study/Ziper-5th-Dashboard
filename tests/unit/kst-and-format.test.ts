@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPeriodWindow,
+  enumerateKstDates,
   formatHeaderDateRange,
   formatKstTimestamp,
   formatLatencyMinutes,
@@ -8,9 +9,14 @@ import {
   getIsoWeekStartKst,
   toKstDateString,
 } from '@/lib/analytics/kst';
-import { computeNiceBarAxis } from '@/lib/format';
+import { computeNiceBarAxis, formatPct } from '@/lib/format';
 
 describe('KST date & ISO week utilities', () => {
+  it('includes both endpoints and prints both years across New Year', () => {
+    expect(enumerateKstDates('2026-12-31', '2027-01-01')).toEqual(['2026-12-31', '2027-01-01']);
+    expect(formatHeaderDateRange('2026-12-31', '2027-01-01')).toBe('2026.12.31 – 2027.01.01');
+  });
+
   it('converts UTC timestamps accurately to Asia/Seoul across midnight boundary', () => {
     // 2026-12-12T15:05:00Z === 2026-12-13 00:05 KST
     const justAfterKstMidnight = new Date('2026-12-12T15:05:00Z');
@@ -46,6 +52,11 @@ describe('KST date & ISO week utilities', () => {
     expect(formatLatencyMinutes(260)).toBe('4시간 20분');
     expect(formatLatencyMinutes(54 * 60)).toBe('2일 6시간');
   });
+});
+
+it('distinguishes a real zero percent from an undefined rate', () => {
+  expect(formatPct(0)).toBe('0.0%');
+  expect(formatPct(null)).toBe('—');
 });
 
 describe('computeNiceBarAxis (D3 integer-step regression guard)', () => {

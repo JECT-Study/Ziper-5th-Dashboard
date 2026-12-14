@@ -93,14 +93,24 @@ jobs:
           set -euo pipefail
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             vercel build --token="$VERCEL_TOKEN"
-            RAW_OUT=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+            RAW_OUT=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN" 2>&1)
+            IS_PROD="false"
           else
             vercel build --prod --token="$VERCEL_TOKEN"
-            RAW_OUT=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+            RAW_OUT=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" 2>&1)
+            IS_PROD="true"
           fi
-          DEPLOY_URL=$(printf '%s' "$RAW_OUT" | node -e '
+          DEPLOY_URL=$(printf '%s' "$RAW_OUT" | IS_PROD="$IS_PROD" node -e '
             const fs = require("node:fs");
             const text = fs.readFileSync(0, "utf8");
+            const isProd = process.env.IS_PROD === "true";
+            if (isProd) {
+              const aliasMatch = text.match(/Aliased\s+(https:\/\/[a-z0-9.-]+)/i);
+              if (aliasMatch) {
+                console.log(aliasMatch[1]);
+                process.exit(0);
+              }
+            }
             const jsonStart = text.indexOf("{");
             if (jsonStart !== -1) {
               try {

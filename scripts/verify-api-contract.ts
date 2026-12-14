@@ -8,6 +8,7 @@ import {
   collectDashboardInvariantViolations,
   scanPiiLeaks,
 } from '../src/lib/analytics/invariants';
+import { isStatementTimeoutWithinContract } from '../src/lib/analytics/view-contract';
 
 interface CheckResult {
   name: string;
@@ -157,6 +158,14 @@ async function main() {
         }
         if (h.dataSource === 'supabase' && h.database.readOnlyEnforced !== true) {
           issues.push(`database.readOnlyEnforced must be true in supabase mode`);
+        }
+        if (
+          h.dataSource === 'supabase' &&
+          !isStatementTimeoutWithinContract(h.database.statementTimeout)
+        ) {
+          issues.push(
+            `database.statementTimeout must be > 0 and <= 5s in supabase mode (got ${JSON.stringify(h.database.statementTimeout)})`,
+          );
         }
       }
 
@@ -321,6 +330,12 @@ async function main() {
     {
       name: 'Guardrail: reject unknown cache-bust param',
       endpoint: '/api/analytics?startDate=2025-01-01',
+      method: 'GET',
+      expectedStatus: 400,
+    },
+    {
+      name: 'Guardrail: reject duplicate query parameter',
+      endpoint: '/api/analytics?period=7d&period=365d',
       method: 'GET',
       expectedStatus: 400,
     },

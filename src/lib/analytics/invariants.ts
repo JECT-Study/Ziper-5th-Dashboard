@@ -211,6 +211,13 @@ export function collectDashboardInvariantViolations(payload: DashboardPayload): 
   if (activeUserAverage.activeUserBase === 0) {
     check(activeUserAverage.avgPerActiveUser === null, `kpi02.activeUserAverage.avgPerActiveUser must be null when activeUserBase=0`);
   }
+  if (fixedDays !== null) {
+    const expectedWeeklyAvg = Math.round((periodAverage.totalSavedCards * 7) / fixedDays);
+    check(
+      periodAverage.weeklyEquivalentAverage === expectedWeeklyAvg,
+      `Q6 violation: kpi02.periodAverage.weeklyEquivalentAverage (${periodAverage.weeklyEquivalentAverage}) must equal Math.round(${periodAverage.totalSavedCards} * 7 / ${fixedDays}) = ${expectedWeeklyAvg}`,
+    );
+  }
   if (payload.freshness.dataSource === 'supabase') {
     const weeklySum = saveRows.reduce((s, r) => s + r.totalSavedCards, 0);
     check(

@@ -1,0 +1,170 @@
+name: Vercel CLI Deploy Fallback (Removable)
+
+# 임시 대안 워크플로: JECT-Study 조직의 Vercel GitHub App 승인 전까지
+# GitHub Actions에서 Vercel CLI로 Production/Preview 배포 및 라이브 API 계약 검증을 수행한다.
+#
+# 추후 조직장이 Vercel GitHub App을 승인해 네이티브 Git 연동으로 전환할 때:
+#   1) Vercel Settings -> Git 에서 저장소 연결
+#   2) 이 파일(.github/workflows/vercel-cli-deploy.yml) 1개만 삭제 (또는 repo variable VERCEL_NATIVE_GIT_ENABLED=true 설정)
+#   3) GitHub Secrets에서 VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID 제거
+#   -> 네이티브 전환 후에는 preview-api-contract.yml(deployment_status)이 그대로 이어받는다.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-cli-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  deploy-and-verify:
+    name: Vercel CLI Deploy & Live API Contract
+    runs-on: ubuntu-latest
+    if: >-
+      vars.VERCEL_NATIVE_GIT_ENABLED != 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+
+    steps:
+      - name: Check required Vercel CLI secrets
+        id: check_secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::VERCEL_TOKEN secret is not configured yet. Register VERCEL_TOKEN in repository Secrets to activate automated Vercel CLI deploys."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::VERCEL_ORG_ID and VERCEL_PROJECT_ID secrets must be configured alongside VERCEL_TOKEN."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.check_secrets.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check_secrets.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (for live API contract verifier)
+        if: steps.check_secrets.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Install Vercel CLI (CI-only, zero package.json dependency)
+        if: steps.check_secrets.outputs.ready == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Project Environment
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          else
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Build & Deploy via Vercel CLI
+        id: deploy
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            vercel build --token="$VERCEL_TOKEN"
+            RAW_OUT=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          else
+            vercel build --prod --token="$VERCEL_TOKEN"
+            RAW_OUT=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          fi
+          DEPLOY_URL=$(printf '%s' "$RAW_OUT" | node -e '
+            const fs = require("node:fs");
+            const text = fs.readFileSync(0, "utf8");
+            const jsonStart = text.indexOf("{");
+            if (jsonStart !== -1) {
+              try {
+                const parsed = JSON.parse(text.slice(jsonStart));
+                if (parsed?.deployment?.url) {
+                  console.log(parsed.deployment.url);
+                  process.exit(0);
+                }
+              } catch {}
+            }
+            const matches = text.match(/https:\/\/[a-z0-9.-]+\.vercel\.app/gi);
+            if (matches && matches.length > 0) {
+              console.log(matches[matches.length - 1]);
+              process.exit(0);
+            }
+            console.error("Failed to parse deployment URL from vercel deploy output");
+            process.exit(1);
+          ')
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $DEPLOY_URL"
+
+      - name: Verify Live API & SQL View Contract on Deployed URL
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          npm run verify:api -- \
+            --base-url="$DEPLOY_URL" \
+            --markdown-out=preview-contract-report.md
+
+      - name: Post or Update Preview Contract Comment on PR
+        if: always() && steps.check_secrets.outputs.ready == 'true' && github.event_name == 'pull_request'
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- ziper-api-contract-preview -->';
+            const reportPath = 'preview-contract-report.md';
+            const deployUrl = process.env.DEPLOY_URL || '';
+            const body = fs.existsSync(reportPath)
+              ? `${marker}\n${fs.readFileSync(reportPath, 'utf8')}`
+              : `${marker}\n## ❌ Vercel Preview Deploy / API Contract Failed\n\nTarget: ${deployUrl || '(deploy did not finish)'}`;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

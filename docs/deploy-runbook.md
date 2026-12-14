@@ -33,15 +33,23 @@ psql "$ADMIN_DB_URL" -v ON_ERROR_STOP=1 -v dashboard_ro_password="$RO_PASS" -f d
    - `EXCLUDED_USER_IDS` = *(내부·QA 계정 ID 쉼표 구분, 예: `1,2,3`)*
 3. **Deploy** 클릭 → 기본 `*.vercel.app` 무료 상시 URL 발급
 
-### CLI로 배포할 경우
-```sh
-vercel login
-vercel link
-vercel env add DASHBOARD_DATA_SOURCE production
-vercel env add DATABASE_URL production
-vercel env add EXCLUDED_USER_IDS production
-vercel --prod
-```
+### CLI / GitHub Actions 임시 자동 배포 (조직 GitHub App 승인 대기 중)
+
+`JECT-Study` 조직의 Vercel GitHub App 승인 전까지는 앱 코드·`package.json`·`vercel.json` 의존성 없이 격리된 단일 워크플로([vercel-cli-deploy.yml](../.github/workflows/vercel-cli-deploy.yml))로 자동 배포한다.
+
+1. [Vercel Account Tokens](https://vercel.com/account/tokens)에서 Personal Access Token 발급
+2. GitHub 저장소 Secrets 등록 (`VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`는 `.vercel/project.json` 기준):
+   ```sh
+   gh secret set VERCEL_TOKEN --repo JECT-Study/Ziper-5th-Dashboard
+   ```
+3. 이후 `main` 푸시 시 프로덕션 자동 배포, PR 생성 시 Preview 자동 배포 + `verify:api` PR 코멘트(`<!-- ziper-api-contract-preview -->`)가 동작한다.
+
+### 추후 조직장 승인 완료 시 네이티브 Git 연동으로 전환 (1분, 무의존성)
+
+1. Vercel 프로젝트 **Settings → Git** (`https://vercel.com/joonamins-projects/ziper-5th-dashboard/settings/git`)에서 `JECT-Study/Ziper-5th-Dashboard` 연결
+2. [.github/workflows/vercel-cli-deploy.yml](../.github/workflows/vercel-cli-deploy.yml) 파일 1개 삭제 (또는 즉시 중단이 필요하면 GitHub Repository Variable `VERCEL_NATIVE_GIT_ENABLED=true` 설정)
+3. GitHub Secrets에서 `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` 삭제
+4. 이후 PR Preview API 검증은 기존 [preview-api-contract.yml](../.github/workflows/preview-api-contract.yml)(`deployment_status`)이 동일한 PR 코멘트 마커로 그대로 이어받는다.
 
 ---
 

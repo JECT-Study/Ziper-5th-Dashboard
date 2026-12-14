@@ -2,7 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import type { DashboardFilters } from '@/lib/filters';
 import { getServerEnv } from '@/lib/env';
-import { getAnalyticsSql } from '@/lib/db';
+import { withAnalyticsSql } from '@/lib/db';
 import { MockDashboardDataProvider } from '@/lib/analytics/mock-provider';
 import {
   checkPostgresAnalyticsHealth,
@@ -15,15 +15,7 @@ import {
   type HealthResponse,
 } from '@/lib/analytics/schema';
 import { EXPECTED_VIEW_CONTRACTS } from '@/lib/analytics/view-contract';
-import type { DashboardDataProvider, DashboardPayload } from '@/lib/analytics/types';
-
-function resolveProvider(): DashboardDataProvider {
-  const env = getServerEnv();
-  if (env.dataSource === 'supabase') {
-    return new PostgresDashboardDataProvider(getAnalyticsSql(), env.excludedUserIds);
-  }
-  return new MockDashboardDataProvider();
-}
+import type { DashboardPayload } from '@/lib/analytics/types';
 
 /**
  * BFF 캐시 경계: 최대 40개 키(period 5 x revisitDays 4 x excludeTest 2)만 인자로 받는다.
@@ -42,8 +34,22 @@ export async function getCachedDashboardPayload(
   });
   cacheTag('dashboard-metrics');
 
-  const provider = resolveProvider();
-  const payload = await provider.getDashboardPayload({ period, revisitDays, excludeTest });
+  const env = getServerEnv();
+  const payload =
+    env.dataSource === 'supabase'
+      ? await withAnalyticsSql((sql) =>
+          new PostgresDashboardDataProvider(sql, env.excludedUserIds).getDashboardPayload({
+            period,
+            revisitDays,
+            excludeTest,
+          }),
+        )
+      : await new MockDashboardDataProvider().getDashboardPayload({
+          period,
+          revisitDays,
+          excludeTest,
+        });
+
   return DashboardPayloadSchema.parse(payload);
 }
 
@@ -75,5 +81,5 @@ export async function getAnalyticsHealth(): Promise<HealthResponse> {
     });
   }
 
-  return checkPostgresAnalyticsHealth(getAnalyticsSql());
+  return withAnalyticsSql((sql) => checkPostgresAnalyticsHealth(sql));
 }

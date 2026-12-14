@@ -71,7 +71,12 @@ async function timedFetch(
     headers.set('x-vercel-protection-bypass', bypassSecret);
   }
   const started = Date.now();
-  const response = await fetch(url, { ...init, headers, redirect: 'follow' });
+  const response = await fetch(url, {
+    ...init,
+    headers,
+    redirect: 'follow',
+    signal: AbortSignal.timeout(15_000),
+  });
   return { response, latencyMs: Date.now() - started };
 }
 

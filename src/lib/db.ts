@@ -74,13 +74,17 @@ export function createAnalyticsSqlClient(options?: {
   });
 }
 
-const globalForDb = globalThis as unknown as {
-  __ziperAnalyticsSql?: AnalyticsSql;
-};
-
-export function getAnalyticsSql(): AnalyticsSql {
-  if (!globalForDb.__ziperAnalyticsSql) {
-    globalForDb.__ziperAnalyticsSql = createAnalyticsSqlClient();
+/**
+ * 서버리스(Vercel) 환경에서는 함수 동결·재개(freeze/thaw) 사이 Supavisor가 유휴 소켓을 끊어
+ * 모듈 전역 커넥션 풀이 반개방(half-open) 좀비 소켓으로 멈출 수 있다.
+ * BFF 캐시('use cache', TTL 3분)가 DB 호출을 흡수하므로, 캐시 미스·헬스 체크 시
+ * 호출 단위로 1개 커넥션을 열고 종료 시 즉시 닫아 좀비 소켓과 유휴 점유를 원천 차단한다.
+ */
+export async function withAnalyticsSql<T>(fn: (sql: AnalyticsSql) => Promise<T>): Promise<T> {
+  const sql = createAnalyticsSqlClient({ max: 1 });
+  try {
+    return await fn(sql);
+  } finally {
+    await sql.end({ timeout: 2 }).catch(() => {});
   }
-  return globalForDb.__ziperAnalyticsSql;
 }

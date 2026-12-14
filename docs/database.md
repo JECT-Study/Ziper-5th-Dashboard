@@ -4,7 +4,7 @@
 
 - **대상 DB**: `Ziper-5th-Server`의 Supabase PostgreSQL (PostgreSQL 17 계열)
 - **연결 경로**: 서버리스(Vercel) 환경에서는 **Supabase Transaction Pooler (포트 6543)** + TLS 검증(`sslmode=verify-full` + `DATABASE_SSL_ROOT_CERT_BASE64`)을 표준으로 사용한다. Supabase Free 티어의 Session Pooler(포트 5432)는 전체 DB 공용 `pool_size=15` 한도가 있어 운영 API 서버(`Ziper-5th-Server`)와 경합 시 `EMAXCONNSESSION`이 발생할 수 있다.
-- **드라이버**: `postgres` (`postgres.js`) — Transaction Pooler 호환 및 커넥션 최소화를 위해 인스턴스당 `max: 1`, `idle_timeout: 5`, `fetch_types: false`, `prepare: false`로 고정하고, 모든 쿼리는 세션 상태(`SET TimeZone` 등) 없이 명시적 `AT TIME ZONE 'Asia/Seoul'`을 사용한다.
+- **드라이버**: `postgres` (`postgres.js`) — Transaction Pooler 호환 및 서버리스 freeze/thaw 좀비 소켓 방지를 위해 캐시 미스·헬스 체크 시 호출 단위로 `max: 1`, `fetch_types: false`, `prepare: false` 클라이언트를 열고 종료 시 즉시 `sql.end()`로 닫는다. 모든 쿼리는 세션 상태(`SET TimeZone` 등) 없이 명시적 `AT TIME ZONE 'Asia/Seoul'`을 사용한다.
 - **절대 금지**:
   - `Ziper-5th-Server`의 런타임 계정(`ziper_app`) 또는 마이그레이션 계정(`ziper_migrator`)을 대시보드에서 재사용하지 않는다.
   - `ziper` 또는 `ziper_analytics` 스키마를 Supabase Data API(PostgREST)에 공개하지 않는다.

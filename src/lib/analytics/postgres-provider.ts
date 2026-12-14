@@ -1529,30 +1529,30 @@ export async function checkPostgresAnalyticsHealth(
 ): Promise<HealthResponse> {
   const startedAt = Date.now();
   try {
-    const [settingsRows, colRows] = await Promise.all([
-      sql<{ read_only: string; statement_timeout: string }[]>`
-        SELECT
-          current_setting('default_transaction_read_only') AS read_only,
-          current_setting('statement_timeout') AS statement_timeout
-      `,
-      sql<
-        {
-          table_name: string;
-          column_name: string;
-          ordinal_position: number;
-          udt_name: string;
-        }[]
-      >`
-        SELECT
-          table_name,
-          column_name,
-          ordinal_position::int AS ordinal_position,
-          udt_name
-        FROM information_schema.columns
-        WHERE table_schema = ${ANALYTICS_SCHEMA_NAME}
-        ORDER BY table_name ASC, ordinal_position ASC
-      `,
-    ]);
+    // Run sequentially (no pipelining) for rock-solid Supavisor Transaction Mode (port 6543) compatibility
+    const settingsRows = await sql<{ read_only: string; statement_timeout: string }[]>`
+      SELECT
+        current_setting('default_transaction_read_only') AS read_only,
+        current_setting('statement_timeout') AS statement_timeout
+    `;
+
+    const colRows = await sql<
+      {
+        table_name: string;
+        column_name: string;
+        ordinal_position: number;
+        udt_name: string;
+      }[]
+    >`
+      SELECT
+        table_name,
+        column_name,
+        ordinal_position::int AS ordinal_position,
+        udt_name
+      FROM information_schema.columns
+      WHERE table_schema = ${ANALYTICS_SCHEMA_NAME}
+      ORDER BY table_name ASC, ordinal_position ASC
+    `;
 
     const normalizedRows: ActualViewColumnRow[] = colRows.map((r) => ({
       table_name: r.table_name,
@@ -1566,7 +1566,7 @@ export async function checkPostgresAnalyticsHealth(
     const verifiedSet = new Set(diff.verifiedViews);
     const probeFailures: string[] = [];
 
-    // 정적 화이트리스트 8개 뷰 중 존재하는 뷰에 대해 실행 가능 여부 프로브
+    // 정적 화이트리스트 8개 뷰에 대한 실행 가능 여부 프로브
     const probes: readonly [string, () => Promise<unknown>][] = [
       ['v_users', () => sql`SELECT 1 FROM ziper_analytics.v_users LIMIT 1`],
       ['v_product_cards', () => sql`SELECT 1 FROM ziper_analytics.v_product_cards LIMIT 1`],
@@ -1578,10 +1578,30 @@ export async function checkPostgresAnalyticsHealth(
       ['v_user_actions', () => sql`SELECT 1 FROM ziper_analytics.v_user_actions LIMIT 1`],
     ];
 
-    await Promise.all(
-      probes.map(async ([viewName, runProbe]) => {
+    let fastProbeSucceeded = false;
+    if (missingSet.size === 0) {
+      try {
+        await sql`
+          SELECT
+            EXISTS(SELECT 1 FROM ziper_analytics.v_users LIMIT 1) AS p1,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_product_cards LIMIT 1) AS p2,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_user_card_events LIMIT 1) AS p3,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_product_boards LIMIT 1) AS p4,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_product_board_cards LIMIT 1) AS p5,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_tags LIMIT 1) AS p6,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_product_card_tags LIMIT 1) AS p7,
+            EXISTS(SELECT 1 FROM ziper_analytics.v_user_actions LIMIT 1) AS p8
+        `;
+        fastProbeSucceeded = true;
+      } catch {
+        fastProbeSucceeded = false;
+      }
+    }
+
+    if (!fastProbeSucceeded) {
+      for (const [viewName, runProbe] of probes) {
         if (missingSet.has(viewName)) {
-          return;
+          continue;
         }
         try {
           await runProbe();
@@ -1589,8 +1609,8 @@ export async function checkPostgresAnalyticsHealth(
           verifiedSet.delete(viewName);
           probeFailures.push(`${viewName}: SELECT probe failed`);
         }
-      }),
-    );
+      }
+    }
 
     const readOnlyEnforced = settingsRows[0]?.read_only === 'on';
     const statementTimeout = settingsRows[0]?.statement_timeout ?? null;

@@ -22,10 +22,18 @@ type StrictParseResult =
 
 function parseStrictApiFilters(searchParams: URLSearchParams): StrictParseResult {
   const errors: string[] = [];
+  const seenUnsupported = new Set<string>();
 
   for (const key of searchParams.keys()) {
-    if (!ALLOWED_QUERY_KEYS.has(key)) {
+    if (!ALLOWED_QUERY_KEYS.has(key) && !seenUnsupported.has(key)) {
+      seenUnsupported.add(key);
       errors.push(`unsupported query parameter: ${key}`);
+    }
+  }
+
+  for (const key of ALLOWED_QUERY_KEYS) {
+    if (searchParams.getAll(key).length > 1) {
+      errors.push(`duplicate query parameter: ${key}`);
     }
   }
 

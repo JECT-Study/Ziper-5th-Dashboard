@@ -149,9 +149,41 @@ export interface ActualViewColumnRow {
   udt_name: string;
 }
 
+export const MAX_STATEMENT_TIMEOUT_MS = 5_000 as const;
+
+const PG_DURATION_UNIT_MS: Record<string, number> = {
+  us: 0.001,
+  ms: 1,
+  s: 1_000,
+  min: 60_000,
+  h: 3_600_000,
+  d: 86_400_000,
+};
+
+/**
+ * PostgreSQL SHOW statement_timeout 문자열(예: "5s", "5000ms", "0", "1min")을 ms로 파싱한다.
+ */
+export function parsePgStatementTimeoutMs(raw: string | null): number | null {
+  if (raw === null) return null;
+  const trimmed = raw.trim();
+  const match = /^(\d+)(us|ms|s|min|h|d)?$/.exec(trimmed);
+  if (!match) return null;
+  const amount = Number.parseInt(match[1], 10);
+  if (!Number.isFinite(amount)) return null;
+  const unit = match[2] ?? 'ms';
+  return amount * PG_DURATION_UNIT_MS[unit];
+}
+
+/** DB 계약(docs/database.md): statement_timeout 은 0(무제한)이 아니며 5초(5000ms) 이하여야 한다. */
+export function isStatementTimeoutWithinContract(raw: string | null): boolean {
+  const ms = parsePgStatementTimeoutMs(raw);
+  return ms !== null && ms > 0 && ms <= MAX_STATEMENT_TIMEOUT_MS;
+}
+
 export interface ViewContractDiff {
   valid: boolean;
   verifiedViewCount: number;
+  verifiedViews: string[];
   missingViews: string[];
   unexpectedViews: string[];
   columnMismatches: string[];
@@ -192,7 +224,7 @@ export function diffViewContract(actualRows: readonly ActualViewColumnRow[]): Vi
   }
   piiViolations.sort();
 
-  let verifiedViewCount = 0;
+  const verifiedViews: string[] = [];
 
   for (const expected of EXPECTED_VIEW_CONTRACTS) {
     const actual = actualByView.get(expected.viewName);
@@ -234,7 +266,7 @@ export function diffViewContract(actualRows: readonly ActualViewColumnRow[]): Vi
     }
 
     if (columnMismatches.length === beforeCount) {
-      verifiedViewCount += 1;
+      verifiedViews.push(expected.viewName);
     }
   }
 
@@ -246,7 +278,8 @@ export function diffViewContract(actualRows: readonly ActualViewColumnRow[]): Vi
 
   return {
     valid,
-    verifiedViewCount,
+    verifiedViewCount: verifiedViews.length,
+    verifiedViews,
     missingViews,
     unexpectedViews,
     columnMismatches,

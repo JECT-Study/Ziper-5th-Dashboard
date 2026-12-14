@@ -24,6 +24,7 @@ import {
   ANALYTICS_SCHEMA_NAME,
   diffViewContract,
   EXPECTED_VIEW_CONTRACTS,
+  isStatementTimeoutWithinContract,
   type ActualViewColumnRow,
 } from '@/lib/analytics/view-contract';
 import type {
@@ -1347,7 +1348,7 @@ export class PostgresDashboardDataProvider implements DashboardDataProvider {
           totalSavedCards: totalSavedInPeriod,
           equivalentWeeks,
           weeklyEquivalentAverage:
-            equivalentWeeks > 0 ? Math.round(totalSavedInPeriod / equivalentWeeks) : null,
+            saveSpanDays > 0 ? Math.round((totalSavedInPeriod * 7) / saveSpanDays) : null,
         },
         activeUserAverage: {
           weekLabel: latestCompletedWeek.rangeLabel,
@@ -1560,9 +1561,11 @@ export async function checkPostgresAnalyticsHealth(
     }));
 
     const diff = diffViewContract(normalizedRows);
+    const missingSet = new Set(diff.missingViews);
+    const verifiedSet = new Set(diff.verifiedViews);
     const probeFailures: string[] = [];
 
-    // 정적 화이트리스트 8개 뷰에 대해 실행 가능 여부 프로브
+    // 정적 화이트리스트 8개 뷰 중 존재하는 뷰에 대해 실행 가능 여부 프로브
     const probes: readonly [string, () => Promise<unknown>][] = [
       ['v_users', () => sql`SELECT 1 FROM ziper_analytics.v_users LIMIT 1`],
       ['v_product_cards', () => sql`SELECT 1 FROM ziper_analytics.v_product_cards LIMIT 1`],
@@ -1576,9 +1579,13 @@ export async function checkPostgresAnalyticsHealth(
 
     await Promise.all(
       probes.map(async ([viewName, runProbe]) => {
+        if (missingSet.has(viewName)) {
+          return;
+        }
         try {
           await runProbe();
         } catch {
+          verifiedSet.delete(viewName);
           probeFailures.push(`${viewName}: SELECT probe failed`);
         }
       }),
@@ -1586,9 +1593,10 @@ export async function checkPostgresAnalyticsHealth(
 
     const readOnlyEnforced = settingsRows[0]?.read_only === 'on';
     const statementTimeout = settingsRows[0]?.statement_timeout ?? null;
+    const timeoutEnforced = isStatementTimeoutWithinContract(statementTimeout);
     const columnMismatches = [...diff.columnMismatches, ...probeFailures];
     const schemaContractValid = diff.valid && probeFailures.length === 0;
-    const ok = schemaContractValid && readOnlyEnforced;
+    const ok = schemaContractValid && readOnlyEnforced && timeoutEnforced;
 
     return HealthResponseSchema.parse({
       status: ok ? 'ok' : 'error',
@@ -1602,7 +1610,7 @@ export async function checkPostgresAnalyticsHealth(
       },
       views: {
         expectedCount: EXPECTED_VIEW_CONTRACTS.length as 8,
-        verifiedCount: Math.max(0, diff.verifiedViewCount - probeFailures.length),
+        verifiedCount: verifiedSet.size,
         schemaContractValid,
         missingViews: diff.missingViews,
         unexpectedViews: diff.unexpectedViews,

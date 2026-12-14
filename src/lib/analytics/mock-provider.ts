@@ -82,11 +82,11 @@ function buildWeeklySignupSeries(
   testBoost: number,
 ): readonly SignupSeriesPoint[] {
   const base30d: SignupSeriesPoint[] = [
-    { bucketKey: '2026-11-14', label: '11.14–16', activeCumulativeProxy: 1122, newSignups: 24 },
-    { bucketKey: '2026-11-17', label: '11.17–23', activeCumulativeProxy: 1164, newSignups: 42 },
-    { bucketKey: '2026-11-24', label: '11.24–30', activeCumulativeProxy: 1212, newSignups: 48 },
-    { bucketKey: '2026-12-01', label: '12.01–07', activeCumulativeProxy: 1254, newSignups: 42 },
-    { bucketKey: '2026-12-08', label: '12.08–13', activeCumulativeProxy: 1284, newSignups: 30 },
+    { bucketKey: '2026-11-09', label: '11.14–15', activeCumulativeProxy: 1122, newSignups: 24 },
+    { bucketKey: '2026-11-16', label: '11.16–22', activeCumulativeProxy: 1164, newSignups: 42 },
+    { bucketKey: '2026-11-23', label: '11.23–29', activeCumulativeProxy: 1212, newSignups: 48 },
+    { bucketKey: '2026-11-30', label: '11.30–12.06', activeCumulativeProxy: 1254, newSignups: 42 },
+    { bucketKey: '2026-12-07', label: '12.07–13', activeCumulativeProxy: 1284, newSignups: 30 },
   ];
 
   const adjusted = base30d.map((p, idx) => ({
@@ -117,8 +117,8 @@ function buildWeeklySignupSeries(
 function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeeklyRow[] {
   const raw30dAsc: SaveWeeklyRow[] = [
     {
-      weekStart: '2026-11-14',
-      rangeLabel: '11.14–16',
+      weekStart: '2026-11-09',
+      rangeLabel: '11.14–15',
       badge: null,
       isCompleteWeek: false,
       totalSavedCards: scaleCount(140, testFactor),
@@ -126,8 +126,8 @@ function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeek
       avgPerSaver: 3.5,
     },
     {
-      weekStart: '2026-11-17',
-      rangeLabel: '11.17–23',
+      weekStart: '2026-11-16',
+      rangeLabel: '11.16–22',
       badge: null,
       isCompleteWeek: true,
       totalSavedCards: scaleCount(546, testFactor),
@@ -135,8 +135,8 @@ function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeek
       avgPerSaver: 3.9,
     },
     {
-      weekStart: '2026-11-24',
-      rangeLabel: '11.24–30',
+      weekStart: '2026-11-23',
+      rangeLabel: '11.23–29',
       badge: null,
       isCompleteWeek: true,
       totalSavedCards: scaleCount(651, testFactor),
@@ -144,8 +144,8 @@ function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeek
       avgPerSaver: 4.0,
     },
     {
-      weekStart: '2026-12-01',
-      rangeLabel: '12.01–07',
+      weekStart: '2026-11-30',
+      rangeLabel: '11.30–12.06',
       badge: 'last-week',
       isCompleteWeek: true,
       totalSavedCards: scaleCount(756, testFactor),
@@ -153,8 +153,8 @@ function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeek
       avgPerSaver: 4.2,
     },
     {
-      weekStart: '2026-12-08',
-      rangeLabel: '12.08–13',
+      weekStart: '2026-12-07',
+      rangeLabel: '12.07–13',
       badge: 'this-week',
       isCompleteWeek: false,
       totalSavedCards: scaleCount(387, testFactor),
@@ -174,8 +174,8 @@ function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeek
 
   const olderAsc: SaveWeeklyRow[] = [
     {
-      weekStart: '2026-10-20',
-      rangeLabel: '10.20–26',
+      weekStart: '2026-10-19',
+      rangeLabel: '10.19–25',
       badge: null,
       isCompleteWeek: true,
       totalSavedCards: scaleCount(438, testFactor),
@@ -183,8 +183,8 @@ function buildSaveWeeklyRows(period: PeriodPreset, testFactor: number): SaveWeek
       avgPerSaver: 3.7,
     },
     {
-      weekStart: '2026-11-03',
-      rangeLabel: '11.03–09',
+      weekStart: '2026-11-02',
+      rangeLabel: '11.02–08',
       badge: null,
       isCompleteWeek: true,
       totalSavedCards: scaleCount(492, testFactor),
@@ -214,8 +214,8 @@ function buildRetentionData(
       },
       firstSaveWeeks: [
         {
-          weekStart: '2026-12-08',
-          rangeLabel: '12.08–13',
+          weekStart: '2026-12-07',
+          rangeLabel: '12.07–13',
           isMatured: false,
           matureUserCount: 0,
           returnedUserCount: 0,
@@ -227,40 +227,40 @@ function buildRetentionData(
 
   const base30dWeeks: RetentionFirstSaveWeekRow[] = [
     {
-      weekStart: '2026-11-14',
-      rangeLabel: '11.14–16',
+      weekStart: '2026-11-09',
+      rangeLabel: '11.14–15',
       isMatured: true,
       matureUserCount: scaleCount(55, testFactor),
       returnedUserCount: scaleCount(22, testFactor),
       returnRatePct: 40.0,
     },
     {
-      weekStart: '2026-11-17',
-      rangeLabel: '11.17–23',
+      weekStart: '2026-11-16',
+      rangeLabel: '11.16–22',
       isMatured: true,
       matureUserCount: scaleCount(135, testFactor),
       returnedUserCount: scaleCount(53, testFactor),
       returnRatePct: 39.3,
     },
     {
-      weekStart: '2026-11-24',
-      rangeLabel: '11.24–30',
+      weekStart: '2026-11-23',
+      rangeLabel: '11.23–29',
       isMatured: true,
       matureUserCount: scaleCount(150, testFactor),
       returnedUserCount: scaleCount(62, testFactor),
       returnRatePct: 41.3,
     },
     {
-      weekStart: '2026-12-01',
-      rangeLabel: '12.01–07',
+      weekStart: '2026-11-30',
+      rangeLabel: '11.30–12.06',
       isMatured: true,
       matureUserCount: scaleCount(140, testFactor),
       returnedUserCount: scaleCount(48, testFactor),
       returnRatePct: 34.3,
     },
     {
-      weekStart: '2026-12-08',
-      rangeLabel: '12.08–13',
+      weekStart: '2026-12-07',
+      rangeLabel: '12.07–13',
       isMatured: false,
       matureUserCount: 0,
       returnedUserCount: 0,
@@ -278,16 +278,16 @@ function buildRetentionData(
         ? base30dWeeks
         : [
             {
-              weekStart: '2026-10-20',
-              rangeLabel: '10.20–26',
+              weekStart: '2026-10-19',
+              rangeLabel: '10.19–25',
               isMatured: true,
               matureUserCount: scaleCount(160, testFactor),
               returnedUserCount: scaleCount(66, testFactor),
               returnRatePct: 41.3,
             },
             {
-              weekStart: '2026-11-03',
-              rangeLabel: '11.03–09',
+              weekStart: '2026-11-02',
+              rangeLabel: '11.02–08',
               isMatured: true,
               matureUserCount: scaleCount(172, testFactor),
               returnedUserCount: scaleCount(69, testFactor),
@@ -548,10 +548,10 @@ export class MockDashboardDataProvider implements DashboardDataProvider {
 
     // KPI-02
     const weeklyRows = buildSaveWeeklyRows(filters.period, testFactor);
-    // Q6 ②-A: 대표값은 period와 무관하게 항상 직전 완료 ISO 주(12.01–07) 고정 스냅샷
+    // Q6 ②-A: 대표값은 period와 무관하게 항상 직전 완료 ISO 주(2026-11-30~12-06) 고정 스냅샷
     const latestCompletedWeek: SaveWeeklyRow = {
-      weekStart: '2026-12-01',
-      rangeLabel: '12.01–07',
+      weekStart: '2026-11-30',
+      rangeLabel: '11.30–12.06',
       badge: 'last-week',
       isCompleteWeek: true,
       totalSavedCards: scaleCount(756, testFactor),
@@ -579,11 +579,11 @@ export class MockDashboardDataProvider implements DashboardDataProvider {
             ? 1.18
             : 1.0) * testFactor;
     const baseRevisitEvents = [
-      { weekStart: '2026-11-14', rangeLabel: '11.14–16', eventCount: scaleCount(12, revisitEventScale) },
-      { weekStart: '2026-11-17', rangeLabel: '11.17–23', eventCount: scaleCount(39, revisitEventScale) },
-      { weekStart: '2026-11-24', rangeLabel: '11.24–30', eventCount: scaleCount(54, revisitEventScale) },
-      { weekStart: '2026-12-01', rangeLabel: '12.01–07', eventCount: scaleCount(62, revisitEventScale) },
-      { weekStart: '2026-12-08', rangeLabel: '12.08–13', eventCount: scaleCount(53, revisitEventScale) },
+      { weekStart: '2026-11-09', rangeLabel: '11.14–15', eventCount: scaleCount(12, revisitEventScale) },
+      { weekStart: '2026-11-16', rangeLabel: '11.16–22', eventCount: scaleCount(39, revisitEventScale) },
+      { weekStart: '2026-11-23', rangeLabel: '11.23–29', eventCount: scaleCount(54, revisitEventScale) },
+      { weekStart: '2026-11-30', rangeLabel: '11.30–12.06', eventCount: scaleCount(62, revisitEventScale) },
+      { weekStart: '2026-12-07', rangeLabel: '12.07–13', eventCount: scaleCount(53, revisitEventScale) },
     ];
     const weeklyEvents =
       filters.period === '7d'
@@ -601,11 +601,11 @@ export class MockDashboardDataProvider implements DashboardDataProvider {
     const openedCardCount = scaleCount(424, periodScale);
     const openedUserCount = Math.min(savedUserCount, scaleCount(228, Math.pow(meta.scale, 0.75) * testFactor));
     const openWeeklyBaseAsc = [
-      { weekStart: '2026-11-14', rangeLabel: '11.14–16', badge: null, eventCount: scaleCount(36, testFactor), uniqueUsers: scaleCount(32, testFactor) },
-      { weekStart: '2026-11-17', rangeLabel: '11.17–23', badge: null, eventCount: scaleCount(109, testFactor), uniqueUsers: scaleCount(72, testFactor) },
-      { weekStart: '2026-11-24', rangeLabel: '11.24–30', badge: null, eventCount: scaleCount(124, testFactor), uniqueUsers: scaleCount(81, testFactor) },
-      { weekStart: '2026-12-01', rangeLabel: '12.01–07', badge: 'last-week' as const, eventCount: scaleCount(138, testFactor), uniqueUsers: scaleCount(90, testFactor) },
-      { weekStart: '2026-12-08', rangeLabel: '12.08–13', badge: 'this-week' as const, eventCount: scaleCount(93, testFactor), uniqueUsers: scaleCount(66, testFactor) },
+      { weekStart: '2026-11-09', rangeLabel: '11.14–15', badge: null, eventCount: scaleCount(36, testFactor), uniqueUsers: scaleCount(32, testFactor) },
+      { weekStart: '2026-11-16', rangeLabel: '11.16–22', badge: null, eventCount: scaleCount(109, testFactor), uniqueUsers: scaleCount(72, testFactor) },
+      { weekStart: '2026-11-23', rangeLabel: '11.23–29', badge: null, eventCount: scaleCount(124, testFactor), uniqueUsers: scaleCount(81, testFactor) },
+      { weekStart: '2026-11-30', rangeLabel: '11.30–12.06', badge: 'last-week' as const, eventCount: scaleCount(138, testFactor), uniqueUsers: scaleCount(90, testFactor) },
+      { weekStart: '2026-12-07', rangeLabel: '12.07–13', badge: 'this-week' as const, eventCount: scaleCount(93, testFactor), uniqueUsers: scaleCount(66, testFactor) },
     ];
     const openWeeklyRows =
       filters.period === '7d'
@@ -641,11 +641,11 @@ export class MockDashboardDataProvider implements DashboardDataProvider {
     const manualCount = Math.max(0, totalSavedInPeriod - clientCount);
 
     const captureWeeklyBase = [
-      { weekStart: '2026-11-14', shortLabel: '11.14', clientCount: scaleCount(99, testFactor), manualCount: scaleCount(41, testFactor), manualSharePct: 29.3 },
-      { weekStart: '2026-11-17', shortLabel: '11.17', clientCount: scaleCount(380, testFactor), manualCount: scaleCount(166, testFactor), manualSharePct: 30.4 },
-      { weekStart: '2026-11-24', shortLabel: '11.24', clientCount: scaleCount(469, testFactor), manualCount: scaleCount(182, testFactor), manualSharePct: 28.0 },
-      { weekStart: '2026-12-01', shortLabel: '12.01', clientCount: scaleCount(545, testFactor), manualCount: scaleCount(211, testFactor), manualSharePct: 27.9 },
-      { weekStart: '2026-12-08', shortLabel: '12.08', clientCount: scaleCount(268, testFactor), manualCount: scaleCount(119, testFactor), manualSharePct: 30.7 },
+      { weekStart: '2026-11-09', shortLabel: '11.14', clientCount: scaleCount(99, testFactor), manualCount: scaleCount(41, testFactor), manualSharePct: 29.3 },
+      { weekStart: '2026-11-16', shortLabel: '11.16', clientCount: scaleCount(380, testFactor), manualCount: scaleCount(166, testFactor), manualSharePct: 30.4 },
+      { weekStart: '2026-11-23', shortLabel: '11.23', clientCount: scaleCount(469, testFactor), manualCount: scaleCount(182, testFactor), manualSharePct: 28.0 },
+      { weekStart: '2026-11-30', shortLabel: '11.30', clientCount: scaleCount(545, testFactor), manualCount: scaleCount(211, testFactor), manualSharePct: 27.9 },
+      { weekStart: '2026-12-07', shortLabel: '12.07', clientCount: scaleCount(268, testFactor), manualCount: scaleCount(119, testFactor), manualSharePct: 30.7 },
     ];
     const captureSourceWeekly =
       filters.period === '7d'
@@ -716,7 +716,7 @@ export class MockDashboardDataProvider implements DashboardDataProvider {
           totalSavedCards: totalSavedInPeriod,
           equivalentWeeks,
           weeklyEquivalentAverage:
-            equivalentWeeks > 0 ? Math.round(totalSavedInPeriod / equivalentWeeks) : null,
+            meta.days > 0 ? Math.round((totalSavedInPeriod * 7) / meta.days) : null,
         },
         activeUserAverage: {
           weekLabel: latestCompletedWeek.rangeLabel,
